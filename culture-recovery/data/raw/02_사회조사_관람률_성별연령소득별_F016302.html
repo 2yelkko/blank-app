@@ -1,0 +1,2385 @@
+
+
+
+
+
+
+
+<link rel="stylesheet" href="/potal/sub/css/sttsTable.css" type="text/css">
+
+
+<!DOCTYPE HTML>
+<html lang="ko">
+<head>
+<title> 국가지표체계 | 통계표입력</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/potal/sub/css/before/common.css" type="text/css">
+<script type="text/javascript" src="/ext/js/jquery.js"></script>
+<script type="text/javascript">
+var browser;
+var array_tr_innerHTML_tmp = new Array(); //원상태로 설정하기 위해 배열 상위
+
+(function(){ // 외부 라이브러리와 충돌을 막고자 모듈화.
+	// 브라우저 및 버전을 구하기 위한 변수들.
+	'use strict';
+	
+	var agent = navigator.userAgent.toLowerCase(),
+	    name = navigator.appName;
+	    /*,browser;*/
+	
+	// MS 계열 브라우저를 구분하기 위함.
+	if(name === 'Microsoft Internet Explorer' || agent.indexOf('trident') > -1 || agent.indexOf('edge/') > -1) {
+		browser = 'ie';
+		if(name === 'Microsoft Internet Explorer') { // IE old version (IE 10 or Lower)
+			agent = /msie ([0-9]{1,}[\.0-9]{0,})/.exec(agent);
+			browser += parseInt(agent[1]);
+		} else { // IE 11+
+			if(agent.indexOf('trident') > -1) { // IE 11 
+				browser += 11;
+			} else if(agent.indexOf('edge/') > -1) { // Edge
+				browser = 'edge';
+			}
+		}
+	} else if(agent.indexOf('safari') > -1) { // Chrome or Safari
+		if(agent.indexOf('opr') > -1) { // Opera
+			browser = 'opera';
+		} else if(agent.indexOf('chrome') > -1) { // Chrome
+			browser = 'chrome';
+		} else { // Safari
+			browser = 'safari';
+		}
+	} else if(agent.indexOf('firefox') > -1) { // Firefox
+		browser = 'firefox';
+	}
+
+	// IE: ie7~ie11, Edge: edge, Chrome: chrome, Firefox: firefox, Safari: safari, Opera: opera
+	document.getElementsByTagName('html')[0].className = browser;
+	document.getElementsByTagName('html')[0].style.height = "auto";
+
+}());
+
+function fn_openSwitch(){
+	var sttsCd = window.parent.document.getElementById('stat_box').value;
+	
+	var url = "/unity/potal/eNara/sub/switchStat.do?sttsCd="+sttsCd;
+  	win = window.open(url, "행열전환","location=no,directories=no,resizable=no,scrollbars=no,status=no,toolbar=no,menubar=no,width=554,height=383,top=300,left=500");
+}
+
+//iFrame 사이즈 자동 조절
+function resizeIframeGen(){
+	var objField = 0 ;
+	if (browser.indexOf("ie") > -1 ||browser.indexOf("edge")>-1){
+	     objField = document.documentElement.scrollHeight;
+	}else{
+	     objField = document.documentElement.scrollHeight;
+	}
+	var mainObjField = parent.document.getElementById("showStblGams");
+	mainObjField.height = (objField/2 < 500) ? objField+20 : objField/2+20;//높이 500 이상 넘어가면 스크롤
+
+	/*증감비교 버튼 숨기기B   소스코드 보안진단*/
+	var $tr = $('#t_Table_F016302').find('[data-id^=trSort]');
+	$tr.hide();
+	
+	parent.document.getElementById("spinner").style.display = "none";
+
+	//행렬전환 시 틀고정 여부 확인 후 실행, iframe load 완료 후 실행 되어야 함
+	const gridFixFlagE = sessionStorage.getItem('gridFixFlagE');
+	const gridFixFlagM = sessionStorage.getItem('gridFixFlagM');
+
+	if(gridFixFlagE === 'Y') {
+		const iframeDocument = mainObjField.contentDocument || mainObjField.contentWindow.document;
+		iframeDocument.querySelector('a[data-attr="fixed"]').click();
+	}
+
+	if(gridFixFlagM === 'Y') {
+		const iframeDocument = mainObjField.contentDocument || mainObjField.contentWindow.document;
+		iframeDocument.querySelector('a[data-attr="etcFixed"]').click();
+	}
+
+}
+
+function excelDown(){
+	var stts_cd = "F016302"; //소스코드 보안진단
+	var idx_cd = "F0163";
+	var $table = $('#t_Table_'+stts_cd).clone();
+	$table.find('[data-id^=trSort]').remove();
+	$table[0].rows[0].cells[0].rowSpan = $table[0].rows[0].cells[0].rowSpan-1;
+	var t_rows = $table[0].rows;
+	var data_value = '';
+	for(var i=0; i<t_rows.length; i++) {
+		if(t_rows[i].style.display != "none"){//tr의 display 보여줄때만
+			var t_cells = t_rows[i].cells;
+			if(t_cells.length>250) {
+				alert('다운로드 받을 수 있는 열(Column)의 갯수를 초과하였습니다.\n주기를 조정하여 주세요.\n(제한:250 / 현재:'+t_cells.length+')');
+				return;
+			}
+			for(var j=0; j<t_cells.length; j++) {
+				if(t_cells[j].style.display != "none"){//td의 display 보여줄때만
+					data_value += t_cells[j].colSpan + '@span';
+					data_value += t_cells[j].rowSpan + '@span';
+					if($(t_cells[j]).attr('data-id').indexOf('td_')>=0) data_value += t_cells[j].innerText.trim() + '@td@cell';
+					if($(t_cells[j]).attr('data-id').indexOf('td_')<0) data_value += t_cells[j].innerText.trim() + '@th@cell';
+				}
+			}
+			data_value += '@row';
+		}
+	}
+	var $form = $('<form name="exceldownform" method="post" action="/unity/potal/indicator/exceldown.do">');
+	var $datavalue = $('<input type="hidden" name="datavalue"/>');
+	$datavalue.val(data_value);
+	$form.append($datavalue);
+	var $idxcd = $('<input type="hidden" name="idxcd"/>');
+	$idxcd.val(idx_cd);
+	$form.append($idxcd);
+	var $sttscd = $('<input type="hidden" name="sttscd"/>');
+	$sttscd.val(stts_cd);
+	$form.append($sttscd);
+	$('body').append($form);
+	$form.submit();
+}
+
+function returnExcelDownParam(){
+	var stts_cd = "F016302"; //소스코드 보안진단
+	var idx_cd = "F0163";
+	var $table = $('#t_Table_'+stts_cd).clone();
+	$table.find('[data-id^=trSort]').remove();
+	$table[0].rows[0].cells[0].rowSpan = $table[0].rows[0].cells[0].rowSpan-1;
+	var t_rows = $table[0].rows;
+	var data_value = '';
+	for(var i=0; i<t_rows.length; i++) {
+		var t_cells = t_rows[i].cells;
+		if(t_cells.length>250) {
+			alert('다운로드 받을 수 있는 열(Column)의 갯수를 초과하였습니다.\n주기를 조정하여 주세요.\n(제한:250 / 현재:'+t_cells.length+')');
+			return;
+		}
+		for(var j=0; j<t_cells.length; j++) {
+			data_value += t_cells[j].colSpan + '@span';
+			data_value += t_cells[j].rowSpan + '@span';
+			if($(t_cells[j]).attr('data-id').indexOf('td_')>=0) data_value += t_cells[j].innerText.trim() + '@td@cell';
+			if($(t_cells[j]).attr('data-id').indexOf('td_')<0) data_value += t_cells[j].innerText.trim() + '@th@cell';
+		}
+		data_value += '@row';
+	}
+	
+	let paramMap = {
+		idx_cd : idx_cd,
+		stts_cd : stts_cd,
+		data_value  : data_value
+			
+	};
+	return paramMap;
+}
+
+function ppppp(sttsCd, val, flg, header_id) {
+	// flg = 1 --직접제어 2 -- 자동제어
+	//chk : 표두 colspan 체크
+	var chk = false;
+	
+	//표두 설정
+	//p_open 선택 시 동일선에 있는 부모의 colspan을 증가 시키기 위함
+	if ( header_id != "" ) {
+		//console.log(header_id);
+		var flgNum = 1;
+		if ( document.getElementById("m_"+val).alt == "p_close" ) flgNum = -1;
+		var t_colspan = $('[data-name='+header_id+']').prop('colspan');
+		$('[data-name='+header_id+']').prop('colspan', ((t_colspan==0)?1:t_colspan)+flgNum);
+		//console.log($('[data-name='+header_id.replace('_s','')+']'), $('[data-name='+header_id.replace('_s','')+']').attr('data-index'));
+
+		//20220809 이지영 추가
+		//theader 중복으로 data-name이 존재하여 수정
+		var t_index = [];
+		var pTr = $("[data-id="+$("[data-headers="+header_id+"]").parent()[0].attributes[0].value+"]").prev().attr("data-id");
+		if(pTr != null){
+			t_index = $("[data-id="+pTr+"] [data-name="+header_id.replace('_s','')+"]").attr("data-index").split(":");
+		}else{
+			t_index = $('[data-name='+header_id.replace('_s','')+']').attr('data-index').split(':');
+		}
+		var t_id = t_index[0];
+		//colspan이 1개 이상인 경우
+		var oriColspan = 0;
+		if($('[data-index="'+t_id+'"]').prop('colspan') > 1){
+			chk = true;
+			oriColspan = $('[data-index="'+t_id+'"]').prop('colspan'); 
+		}
+		$('[data-index="'+t_id+'"]').prop('colspan', (($('[data-index="'+t_id+'"]').prop('colspan')==0)?1:$('[data-index="'+t_id+'"]').prop('colspan'))+flgNum);
+		for (var i = 1; typeof t_index[i] != 'undefined'; i++) {
+			t_id += ":" + t_index[i];
+			$('[data-index="'+t_id+'"]').prop('colspan', (($('[data-index="'+t_id+'"]').prop('colspan')==0)?1:$('[data-index="'+t_id+'"]').prop('colspan'))+flgNum);
+		}
+	} //-- 표두 설정 끝
+	
+	var t_table = document.getElementById("t_Table_"+sttsCd);
+	
+	for ( var i=0 ; i < t_table.rows.length ; i++ ) {
+		
+		var objRow = t_table.rows[i];
+		for ( var j=0 ; j < t_table.rows[i].cells.length ; j++ ) {				
+
+			if ( t_table.rows[i].cells[j].id == val ) {
+	
+				if ( ( document.getElementById("m_"+val).alt == "p_open" && flg == 1 ) ||  ( document.getElementById("m_"+val).alt == "p_close" && flg == 2 ) ) {
+					
+					if ( t_table.rows[i].cells[j].id == val ) {//증감비교 버튼 셀과 동일한 경우
+						
+						//셀 추가
+						cell = objRow.insertCell(j+1);								
+						cell.id = "new";
+						cell.style.width = "80px";
+						cell.style.textAlign = "left";
+						
+						var data_b = t_table.rows[i].cells[j].innerHTML.replace(/\,/g,"");//현재 셀값
+						var minus_a = "0";//비교 셀값
+						
+						if(chk){
+							//item-id가 맞는지 확인
+							if(t_table.rows[i].cells[j].attributes[2].name == "item-id"){
+								var cellIdx = $("#"+t_table.rows[i].cells[j].id).index();
+								if(cellIdx - oriColspan > 0){//첫번째 요소가 아닌경우
+									var nowItemId = t_table.rows[i].cells[j].attributes[2].value;//현재 item-id 확인
+									if(t_table.rows[i].cells[j-oriColspan].attributes[2] != null){
+										if(t_table.rows[i].cells[j-oriColspan].attributes[2].value == nowItemId){
+											minus_a = t_table.rows[i].cells[j-oriColspan].innerHTML.replace(/\,/g,"");	
+										}else if(t_table.rows[i].cells[j-oriColspan-oriColspan].attributes[2].value == nowItemId){
+											minus_a = t_table.rows[i].cells[j-oriColspan-oriColspan].innerHTML.replace(/\,/g,"");
+										}
+									}else if(t_table.rows[i].cells[j-oriColspan-1].attributes[2] != null){
+										if(t_table.rows[i].cells[j-oriColspan-1].attributes[2].value == nowItemId){
+											minus_a = t_table.rows[i].cells[j-oriColspan-1].innerHTML.replace(/\,/g,"");	
+										}else if(t_table.rows[i].cells[j-oriColspan-oriColspan-1].attributes[2].value == nowItemId){
+											minus_a = t_table.rows[i].cells[j-oriColspan-oriColspan-1].innerHTML.replace(/\,/g,"");
+										}
+									}else{
+										minus_a = "0";
+									}
+								}else{//첫번재 요소
+									minus_a = data_b;
+								}
+							}
+						}else{
+							if ( j - 2 > -1 ) {//첫번째 요소가 아닌경우
+								
+								if ( t_table.rows[i].cells[j-1].id.indexOf("td_"+sttsCd) > -1 ) {
+									minus_a = t_table.rows[i].cells[j-1].innerHTML.replace(/\,/g,"");
+								} else if ( t_table.rows[i].cells[j-2].id.indexOf("td_"+sttsCd) > -1 ) {
+									minus_a = t_table.rows[i].cells[j-2].innerHTML.replace(/\,/g,"");
+								} else {
+									minus_a = "0";
+								}								
+								
+							} else {
+								minus_a = data_b;
+							}
+						}
+						
+						if ( !isNumber(data_b) ) data_b = "0";
+						if ( !isNumber(minus_a) ) minus_a = "0";
+						
+						//데이터 비교
+						var result_dt = "0";
+						
+						if(minus_a !== "0" && Number(minus_a) !== 0) {
+							var change = Number(data_b) - Number(minus_a);
+							var base = Number(minus_a);
+							
+							result_dt = Math.round((change/Math.abs(base)) * 100 * Math.pow(10, 1)) / Math.pow(10, 1);
+						}else {
+							result_dt = "undefined";
+						}
+						
+						if(result_dt === "undefined") {
+							result_dt = "&#40;" + result_dt + "&#41;"
+						}else if(result_dt > 0) {
+							result_dt = "<font color='red'>▲</font>&#40;" + result_dt + "&#37;&#41;";
+						}else if(result_dt < 0) {
+							result_dt = "<font color='blue'>▼</font>&#40;" + result_dt + "&#37;&#41;";
+						}else {
+							result_dt = "<font color='green'><strong>⇔</strong></font>&#40;" + result_dt + "&#37;&#41;";
+						}
+						
+						cell.innerHTML = "<div style=overflow:hidden;white-space:nowrap; >" + result_dt + "</div>";
+					}
+				} else {
+					if ( t_table.rows[i].cells[j+1].id == "new" && flg == 1 ) objRow.deleteCell(j+1);
+				}
+			}				
+		}			
+	}
+	
+	if ( flg == 1 ) {
+		if ( document.getElementById("m_"+val).alt == "p_open" ) {
+			document.getElementById("m_"+val).alt = "p_close";
+		} else {
+			document.getElementById("m_"+val).alt = "p_open";
+		}
+	}
+
+}
+
+function uuuuu(sttsCd, val, flg) {
+
+	var data = [0,0,0];
+	
+	var tmp_tr_cnt = document.getElementById("t_Table_"+sttsCd).rows.length - document.getElementById("head_m_"+sttsCd).rowSpan;
+
+	var arr_tableData 			= new Array();
+	var arr_rankData 			= new Array();
+	var array_tr_innerHTML	= new Array();
+
+	var tr_name = "";
+	var rank_num = 0;
+	
+	if ( flg != 77 ) //sort, 77=초기값, 랭킹을 구하고 해당 tr복사후 랭킹대로 다시 tr에 붙여넣는방식
+	{
+
+		var colSpan = document.getElementById("head_m_" + sttsCd).colSpan;
+		var tmp_th, colSpan_th;
+
+		for ( var i=0; i < tmp_tr_cnt ; i++ )
+		{
+			tr_name = "tr_" + sttsCd + "_" + (i + 1);
+				
+			var c_cnt = 0;
+			
+			for ( var j=0 ; j <  document.getElementById(tr_name).cells.length ; j++ ) {
+				if ( document.getElementById(tr_name).cells[j].id.indexOf("td_"+sttsCd) == -1 && document.getElementById(tr_name).cells[j].id.indexOf("new") == -1) {
+					c_cnt += document.getElementById(tr_name).cells[j].colSpan;
+				}
+			}				
+
+			//colspan이 2이상일 경우를 처리 하기위해 colspan의 유무를 숫자로 구분후 처리
+			var t = 0;
+			var tt = new Array();
+			for ( var j=0 ; j <  document.getElementById(tr_name).cells.length ; j++ ) {					
+				
+				if ( document.getElementById(tr_name).cells[j].id.indexOf("td_"+sttsCd) == -1 && document.getElementById(tr_name).cells[j].id.indexOf("new") == -1) {								
+											
+					colSpan_th = document.getElementById(tr_name).cells[j].colSpan;
+					for ( var k=0 ; k < colSpan_th ; k++ ) { tt.push(t); }
+					t++;
+				}
+			}
+			
+			for ( var j=0 ; j < tt.length ; j++ ) {
+				var num = tt[j];
+				// data 값 역순으로
+				data[( c_cnt - 1 ) - j] = document.getElementById(tr_name).cells[num].innerHTML;
+			}			
+			
+			tmp_th = '';
+			var colspan_cnt = ''; 
+			for ( var j=0 ; j < colSpan ; j++ ) {
+				colspan_cnt = setColspan_cnt(data);
+				if ( colSpan == 1 ) colspan_cnt = 1;
+				tmp_th += '<th class="tl" id="t277624_c1_0" scope="col" nowrap="nowrap" rowspan="1" colspan="' + colspan_cnt + '">th_Name_' + j + '</th>';
+				
+				if ( colspan_cnt > 1 ) for (var k=0 ; k < colspan_cnt ; k++ ) { j++; }
+			}
+			tmp_th += '\n';
+			
+			for ( var j=0; j < colSpan ; j++ ) {
+				// data 값 역순으로
+				tmp_th = tmp_th.replace("th_Name_"+j, data[ ( colSpan -1 ) - j ] );
+			}				
+			
+			var indexOf_th, indexOf_td, tmp_th_start, tmp_td;
+			
+			indexOf_th		= document.getElementById(tr_name).innerHTML.toLowerCase().indexOf("<th");
+			indexOf_td		= document.getElementById(tr_name).innerHTML.toLowerCase().indexOf("<td");				
+			tmp_th_start	= document.getElementById(tr_name).innerHTML.substr(0, indexOf_th);
+			tmp_td			= document.getElementById(tr_name).innerHTML.substr(indexOf_td);
+						
+			$('#'+tr_name).html(tmp_th_start + tmp_th + tmp_td);
+			//$('[data-id='+tr_name+']').html(tmp_th_start + tmp_th + tmp_td);
+			
+			for ( var k=0 ; k < document.getElementById(tr_name).cells.length ; k++ )
+			{
+				if ( document.getElementById(tr_name).cells[k].id == val )
+				{
+					arr_tableData.push(sttsCd+"@"+document.getElementById(tr_name).cells[k].innerHTML);
+				}
+			}
+
+			array_tr_innerHTML.push(document.getElementById(tr_name).innerHTML);
+		}			
+		/* 표측 ---------- end*/
+		
+		for ( var i=0; i < arr_tableData.length ; i++ )
+		{
+			rank_num = 0;
+			for ( var j=0; j < arr_tableData.length ; j++ )
+			{
+
+				if ( arr_tableData[i].indexOf(sttsCd) > -1 && arr_tableData[j].indexOf(sttsCd) > -1 ) {
+					var tmp_numA = arr_tableData[i].replace(/\,/g,"").replace(sttsCd+"@", "");
+					var tmp_numB = arr_tableData[j].replace(/\,/g,"").replace(sttsCd+"@", "");
+					
+					if ( !isNumber(tmp_numA) )  tmp_numA = 0;
+					if ( !isNumber(tmp_numB) )  tmp_numB = 0;
+					
+					if ( Number(tmp_numA) < Number(tmp_numB) && i != j && flg == 55 ) {
+						rank_num++;
+					} else if ( Number(tmp_numA) > Number(tmp_numB) && i != j && flg == 66 ) {
+						rank_num++;
+					}
+				}
+			}
+
+			for ( var k=0; k < arr_rankData.length ; k++ ) //rank_num이 중복을 막기위해
+			{
+				if ( arr_rankData[k] == sttsCd+"@"+rank_num )
+				{
+					rank_num++;
+				}
+			}
+
+			arr_rankData.push(sttsCd+"@"+rank_num);
+		}
+		
+		//랭킹별로 넣음
+		for ( var i=0; i < tmp_tr_cnt ; i++ )
+		{
+			tr_name = "tr_" + sttsCd + "_" + (i + 1);
+			for ( var j=0; j < tmp_tr_cnt ; j++ )
+			{
+				if ( sttsCd+"@"+i == arr_rankData[j] )
+				{						
+					$('#'+tr_name).html(array_tr_innerHTML[j]);
+				}
+			}
+		}
+	} //if end
+
+			
+	//지표퍼센트를 초기화후 다시 설정
+	var array_td = "", tmp_td_a="", tmp_td_b="";
+	var m_rowSpan_cnt = document.getElementById("head_m_"+sttsCd).rowSpan;		
+	var objData = document.getElementById("t_Table_"+sttsCd).rows[m_rowSpan_cnt];		
+	
+	for ( var i=0 ; i < document.getElementById("t_Table_"+sttsCd).rows.length ; i++ ) {
+		
+		if ( document.getElementById("t_Table_"+sttsCd).rows[i] != undefined ) {
+			for ( var j=0 ; j < document.getElementById("t_Table_"+sttsCd).rows[i].cells.length ; j++ ) {
+				if ( document.getElementById("t_Table_"+sttsCd).rows[i].cells[j].id == "new" ) {
+					document.getElementById("t_Table_"+sttsCd).rows[i].deleteCell(j);	
+				}				
+			}
+		}
+	}
+	
+	
+	for ( var i=0 ; i < objData.cells.length ; i++ ) {
+		
+		tmp_td_a = "td_"+sttsCd+"_"+i; 
+		if ( document.getElementById("m_"+tmp_td_a) != null ) {
+			if ( document.getElementById("m_"+tmp_td_a).alt == "p_close" ) {
+				if ( tmp_td_b != "" ) tmp_td_b +="@"; 
+				tmp_td_b += tmp_td_a;
+			}				
+		}
+	}
+	
+	array_td = tmp_td_b.split("@");
+	
+	if ( array_td != "" ) {
+		for ( var i=0 ; i < array_td.length ; i++ ) {
+			ppppp(sttsCd, array_td[i], 2, "");
+		}
+	}
+
+	//thead, tbody 둘중 하나 있는 경우
+	const isFixed = document.querySelector('table[id^=clone_]');
+	const isEtcFixed = document.querySelector('table[id=clone_sttsEtcInfos]');
+
+	if(!!isFixed) {
+		fn_removeGridFixed('E');
+		fn_gridFixed(sttsCd, 'E');//틀고정 resize 용도
+	}
+
+	if(!!isEtcFixed){
+		fn_removeGridFixed('M');
+		fn_gridFixed(sttsCd, 'M');//틀고정 resize 용도
+	}
+
+}
+	
+function setColspan_cnt(data){
+	
+	var cnt=1;
+	for ( var i=0 ; i < data.length ; i++ ) {
+		if ( data[(data.length-1)-i] == data[(data.length-1)-(i+1)] && (i+1) != data.length) {
+			cnt++;		
+		}
+	}
+	
+	return cnt;
+}
+
+function isNumber(s) {
+	s += '';
+	s = s.replace(/^\s+|\s+$/g,'');
+	
+	if ( s == '' || isNaN(s) ) return false;
+	return true;
+}
+
+
+//초기화
+function fn_idxReset(sttsCd) {
+	
+	//증감비교 숨김처리
+	var $tr = $('#t_Table_'+sttsCd).find('[data-id^=trSort]');
+	if($tr.css("display") != "none"){
+		$tr.hide();
+	}
+	
+	heatFlg = heatFlg.replace(sttsCd+"@"+"t", sttsCd+"@"+"f");
+	
+	document.getElementById("searchWrd"+sttsCd).value = "";
+	idxSch(sttsCd);
+	
+	var tmp_table = document.getElementById("t_Table_"+sttsCd);
+	var k=0;
+	
+	for ( var i=0; i < array_tr_innerHTML_tmp.length ; i++ ){
+		if ( array_tr_innerHTML_tmp[i].indexOf(sttsCd) > -1 ) {
+			$(tmp_table.rows[k]).html(array_tr_innerHTML_tmp[i]);
+			k++;
+		}
+	}
+
+	//틀고정해제
+	fn_removeGridFixed('E');
+
+}
+
+//히트맵
+var heatFlg = "";	
+function fn_heatMap(sttsCd) {
+	
+	fn_oriChk(sttsCd);
+	
+	if ( heatFlg.indexOf(sttsCd) == -1 ) {
+		heatFlg += sttsCd+"@"+"f";
+	}
+	
+	$('#heatMap_'+sttsCd).each(function(){
+
+		if( heatFlg.indexOf(sttsCd+"@"+"f") > -1 ) {
+			Array.max = function( array ){
+				array = jQuery.grep(array, function(a) {
+					return String(a) !== "NaN";
+				});
+		        return Math.max.apply( Math, array );
+		    };
+				Array.min = function( array ){
+				array = jQuery.grep(array, function(a) {
+					return String(a) !== "NaN";
+				});					
+		        return Math.min.apply( Math, array );
+		    };
+
+		    // get all values
+		    /* var counts= $('#t_Table_'+sttsCd+' tbody td').map(function() {
+		    	if ( $('#t_Table_'+sttsCd+' tbody td').attr("data-id") != "new" ) {
+			    	if( $(this).text() == "-" ) { 
+			    		return parseInt($(this).text().replace(/-/gi,"0"));
+			    	} else {
+			    		return parseInt($(this).text().replace(/,/gi,""));
+			    	}	
+		    	}
+		    }).get(); */
+		    
+		    /*  23년 개선 통계표 heatMap */ 
+		    var counts= $('#t_Table_'+sttsCd+' tbody').map(function() {
+		         return $(this).children().map(function() {//tr
+		             if($(this).css("display") != "none"){         
+		         return $(this).children().map(function() { //td
+		          	 if($(this).attr("data-id") != "new" ) {
+		           		if( $(this).text() == "-" ) { 
+		            		return parseInt($(this).text().replace(/-/gi,"0"));
+		           		} else {
+		            		return parseInt($(this).text().replace(/,/gi,""));
+		           		}
+		          	 }          
+		          	}).get(); 
+		          }
+		         }).get(); 
+		        }).get();     
+		    
+			// return max value		
+			var max = Array.max(counts);			
+			var min = Array.min(counts);	
+			
+			max = max - min;
+			
+			xr = 255;
+		    xg = 255;
+		    xb = 255;
+			yr = 27;
+		    yg = 167;
+		    yb = 161;
+
+		    n = 100;
+			// add classes to cells based on nearest 10 value
+			$('#t_Table_'+sttsCd+' tbody td').each(function(){
+				
+				if ( $('#t_Table_'+sttsCd+' tbody td').attr("data-id") != "new" ) {
+					var val;
+					if( $(this).text() == "-" ) { 
+			    		val = parseInt($(this).text().replace(/-/gi,"0"));
+			    	} else {
+			    		val = parseInt($(this).text().replace(/,/gi,""));
+			    	}
+					val = val - min;
+					
+					var pos = parseInt((Math.round((val/max)*100)).toFixed(0));
+					red = parseInt((xr + (( pos * (yr - xr)) / (n-1))).toFixed(0));		
+					green = parseInt((xg + (( pos * (yg - xg)) / (n-1))).toFixed(0));
+					blue = parseInt((xb + (( pos * (yb - xb)) / (n-1))).toFixed(0));
+					clr = 'rgb('+red+','+green+','+blue+')';
+					$(this).css({backgroundColor:clr});	
+				}
+			});				
+			
+			heatFlg = heatFlg.replace(sttsCd+"@"+"f", sttsCd+"@"+"t");
+		} else {
+			$('#t_Table_'+sttsCd+' tbody td').each(function(){
+				
+				if ( $('#t_Table_'+sttsCd+' tbody td').attr("data-id") != "new" ) {
+					clr = 'rgb(255,255,255)';
+					$(this).css({backgroundColor:clr});						
+				}
+
+			});
+			
+			heatFlg = heatFlg.replace(sttsCd+"@"+"t", sttsCd+"@"+"f");				
+		}
+	
+	});		
+}
+
+/*최초상태인지 확인 후 복사*/
+function fn_oriChk(sttsCd) {
+	
+	var chkFlg = false;
+	if(0 < array_tr_innerHTML_tmp.length){
+		if ( array_tr_innerHTML_tmp[0].indexOf(sttsCd) > -1 ) {//sttsCd 값 있는지 확인
+			chkFlg = true;
+		}
+	}
+
+	if ( !chkFlg ) { //최초인 상태를 복사
+		var tmp_table = document.getElementById("t_Table_"+sttsCd);
+		for ( var i=0; i < tmp_table.rows.length ; i++ ){
+		 	array_tr_innerHTML_tmp.push(tmp_table.rows[i].innerHTML);
+		}
+	}
+}
+
+/*증감 비교 버튼 > 전체 활성화   소스코드 보안진단*/
+function fn_btnP(sttsCd) {
+
+	//틀고정 실행 여부 확인
+	const isFixed = document.querySelector('table[id^=clone_]');
+	const isEtcFixed = document.querySelector('table[id=clone_sttsEtcInfos]');
+
+	fn_idxReset(sttsCd);
+
+	$("#t_Table_" + sttsCd).find($("a[href^='javascript:ppppp']")).each(
+		function(index) {
+			$(this).get(0).click();
+		}
+	);
+
+	if(!!isFixed) {
+		fn_gridFixed(sttsCd, 'E');
+	}
+	if(!!isEtcFixed){
+		fn_gridFixed(sttsCd, 'M');
+	}
+
+}
+
+//통계표 검색
+function idxSch(sttsCd) {
+	
+	fn_oriChk(sttsCd);
+	
+	var searchWrd = document.getElementById("searchWrd"+sttsCd).value;	
+	var t_table = document.getElementById("t_Table_"+sttsCd);
+	var head_rowCnt = $("[data-id=head_m_"+sttsCd+"]")[0].rowSpan;
+	var head_colCnt = $("[data-id=head_m_"+sttsCd+"]")[0].colSpan;	
+		
+	reSet_side(sttsCd);	
+	
+	for ( var i=head_rowCnt ; i < t_table.rows.length ; i++ ) {
+		
+		var objRow = t_table.rows[i];
+		var data_t = "";
+		
+		for ( var j=0 ; j < head_colCnt ; j++ ) {
+			if(t_table.rows[i].cells[j] == null){
+				data_t += "_";
+			}else{
+				data_t += "_"+t_table.rows[i].cells[j].innerHTML;
+			}
+		}
+		
+		objRow.style.display = "";
+		if ( data_t.indexOf(searchWrd) == -1 && searchWrd != "" ) objRow.style.display = "none";
+	}	
+	
+}
+/*표측 초기화*/
+function reSet_side(sttsCd){
+	
+	var tmp_tr_cnt = document.getElementById("t_Table_"+sttsCd).rows.length - $("[data-id=head_m_"+sttsCd+"]").rowSpan;
+	var colSpan = $("[data-id=head_m_"+sttsCd+"]")[0].colSpan;
+	var tmp_th, colSpan_th;
+	var data = [0,0,0];
+
+	for ( var i=0; i < tmp_tr_cnt ; i++ ){
+		tr_name = "tr_" + sttsCd + "_" + (i + 1);
+		tr_obj = $("[data-id="+tr_name+"]")[0];
+			
+		var c_cnt = 0;
+		
+		for ( var j=0 ; j <  tr_obj.cells.length ; j++ ) {
+			if ( $(tr_obj.cells[j]).attr('data-id').indexOf("td_"+sttsCd) == -1 && $(tr_obj.cells[j]).attr('data-id').indexOf("new") == -1) {
+				c_cnt += tr_obj.cells[j].colSpan;
+			}
+		}				
+
+		//colspan이 2이상일 경우를 처리 하기위해 colspan의 유무를 숫자로 구분후 처리
+		var t = 0;
+		var tt = new Array();
+		for ( var j=0 ; j <  tr_obj.cells.length ; j++ ) {					
+			
+			if ( $(tr_obj.cells[j]).attr('data-id').indexOf("td_"+sttsCd) == -1 && $(tr_obj.cells[j]).attr('data-id').indexOf("new") == -1) {								
+										
+				colSpan_th = tr_obj.cells[j].colSpan;
+				for ( var k=0 ; k < colSpan_th ; k++ ) { tt.push(t); }
+				t++;
+			}
+		}
+		
+		for ( var j=0 ; j < tt.length ; j++ ) {
+			var num = tt[j];
+			// data 값 역순으로
+			data[( c_cnt - 1 ) - j] = tr_obj.cells[num].innerHTML;
+		}			
+		
+		tmp_th = '';
+		var colspan_cnt = ''; 
+		for ( var j=0 ; j < colSpan ; j++ ) {
+			colspan_cnt = setColspan_cnt(data);
+			if ( colSpan == 1 ) colspan_cnt = 1;
+			tmp_th += '<th class="tl" data-id="tmp_c1_0" scope="col" nowrap="nowrap" rowspan="1" colspan="' + colspan_cnt + '">th_Name_' + j + '</th>';
+			
+			if ( colspan_cnt > 1 ) for (var k=0 ; k < colspan_cnt ; k++ ) { j++; }
+		}
+		tmp_th += '\n';
+		
+		for ( var j=0; j < colSpan ; j++ ) {
+			// data 값 역순으로
+			tmp_th = tmp_th.replace("th_Name_"+j, data[ ( colSpan -1 ) - j ] );
+		}				
+		
+		var indexOf_th, indexOf_td, tmp_th_start, tmp_td;
+		
+		indexOf_th		= tr_obj.innerHTML.toLowerCase().indexOf("<th");
+		indexOf_td		= tr_obj.innerHTML.toLowerCase().indexOf("<td");				
+		tmp_th_start	= tr_obj.innerHTML.substr(0, indexOf_th);
+		tmp_td			= tr_obj.innerHTML.substr(indexOf_td);
+					
+		//console.log(tmp_th_start + tmp_th + tmp_td);
+		$('[data-id='+tr_name+']').html(tmp_th_start + tmp_th + tmp_td);			
+	}	
+}
+
+/*증감버튼 활성화 or 비활성화 처리    소스코드 보안진단*/
+function fn_btnPClick(stts_cd){
+
+	const isFixed = document.querySelector('table[id^=clone_]');//리셋 전 확인
+	const isEtcFixed = document.querySelector('table[id=clone_sttsEtcInfos]');
+
+	fn_idxReset(stts_cd);
+
+	var $tr = $('#t_Table_'+stts_cd).find('[data-id^=trSort]');
+
+	if($tr.css("display") == "none"){
+		$tr.show();
+	}else{
+		$tr.hide();
+	}
+
+	if(!!isFixed) fn_gridFixed(stts_cd, 'E');//틀고정 resize 용도
+	if(!!isEtcFixed) fn_gridFixed(stts_cd, 'M');//틀고정 resize 용도
+}
+
+
+/*2022년 개선*******************************************************/
+ 
+/* 통계표 필터
+ * 데이터 찾기 팝업창 오픈
+ * 소스코드 보안진단
+ */
+function fn_openFindData(){
+	var url = "/unity/potal/eNara/sub/findData.do?sttsCd=F016302";
+  	win = window.open(url, "데이터 필터","location=no,directories=no,resizable=no,scrollbars=no,status=no,toolbar=no,menubar=no,width=352,height=202,top=50,left=200");
+}
+
+/*데이터 찾기*/
+var findFlg = "";
+function fn_findData(sttsCd){
+	fn_oriChk(sttsCd);
+		
+	if ( findFlg.indexOf(sttsCd) == -1 ) {
+		findFlg += sttsCd+"@"+"f";
+	}
+	
+	$('#t_Table_'+sttsCd+' tbody td').each(function(){
+		if ( $('#t_Table_'+sttsCd+' tbody td').attr("data-id") != "new" ) {
+			clr = 'rgb(255,255,255)';
+			$(this).css({backgroundColor:clr});						
+		}
+	});
+	
+	findFlg = findFlg.replace(sttsCd+"@"+"t", sttsCd+"@"+"f");
+	
+	$('#dataMap_'+sttsCd).each(function(){
+
+		if( findFlg.indexOf(sttsCd+"@"+"f") > -1 ) {
+			
+			var comp1 = document.getElementById("comp1").value.replace(/,/g, "");
+			var comp2 = document.getElementById("comp2").value.replace(/,/g, "");
+			
+			//비교값2 가 비교값1 보다 큰 경우 교환
+			if(comp2 != "" && comp2 < comp1){
+				comp1 = document.getElementById("comp2").value.replace(/,/g, "");
+				comp2 = document.getElementById("comp1").value.replace(/,/g, "");
+			}
+			
+			// add classes to cells based on nearest 10 value
+			$('#t_Table_'+sttsCd+' tbody td').each(function(){
+				
+				if ( $('#t_Table_'+sttsCd+' tbody td').attr("data-id") != "new" ) {
+					var val;
+					if( $(this).text() == "-" ) {//텍스트 값이 -이면 0처리 
+			    		val = Number($(this).text().replace(/-/gi,"0"));
+			    	} else {//그외는 값 처리
+			    		val = Number($(this).text().replace(/,/gi,""));
+			    	}
+					
+					
+					//비교값2가 존재하는지 확인
+					if(comp2 != ""){
+						if( Number(comp1) <= val && val <= Number(comp2) ){
+							$(this).css("background", "#b5ffd9");
+						}
+					}else{
+						var oper = document.getElementById("oper").value;
+						
+						//구분자별로 데이터 값 비교
+						if(oper == "1"){
+							if( Number(comp1) < val ){
+								$(this).css("background", "#b5ffd9");
+							}
+						}else if(oper == "2"){
+							if( Number(comp1) <= val ){
+								$(this).css("background", "#b5ffd9");
+							}
+						}else if(oper == "3"){
+							if( Number(comp1) == val ){
+								$(this).css("background", "#b5ffd9");
+							}
+						}else if(oper == "4"){
+							if( Number(comp1) > val ){
+								$(this).css("background", "#b5ffd9");
+							}
+						}else if(oper == "5"){
+							if( Number(comp1) >= val ){
+								$(this).css("background", "#b5ffd9");
+							}
+						}
+						
+					}
+				}
+			});				
+			
+			findFlg = findFlg.replace(sttsCd+"@"+"f", sttsCd+"@"+"t");
+		}
+	});
+}
+	
+	
+/*조회설정    소스코드 보안진단*/
+function fn_settingCheck(sttsCd){
+	var url = "/unity/potal/eNara/sub/settingCheck.do?sttsCd="+sttsCd;
+  	win = window.open(url, "조회설정","location=no,directories=no,resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no,width=555,height=395,top=400,left=600");
+}
+
+/*히트맵조회설정  23년 개선사항 */
+function fn_heatMapCheck(sttsCd){
+	var url = "/unity/potal/eNara/sub/heatMapCheck.do?sttsCd="+sttsCd;
+  	win = window.open(url, "조회설정","location=no,directories=no,resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no,width=555,height=395,top=400,left=600");
+  	//fn_heatMap(sttsCd);
+}
+
+/* 조회설정 적용
+ * 설정된 값 숨김처리
+ * 소스코드 보안진단
+ */
+function fn_setting(){
+	fn_idxReset("F016302");
+	var textArr = $("#textData").val().split(",");
+	
+    for(var j=0; j < textArr.length; j++){	
+    	if(textArr[j] != ""){
+    		/*표두*/
+			if(2 < $("thead tr").length){// 표두가 2개 이상인 경우(*정렬 기능 포함)
+				if($("thead [item-id="+textArr[j]+"]").length != 0){//조회설정 내용이 정확히 일치 하는 경우
+					for(var k=0; k < $("thead [item-id="+textArr[j]+"]").length; k++){
+						var dataIndex = $("thead [item-id="+textArr[j]+"]")[k].dataset.index;//자식 index
+						var grandIndex = dataIndex.substring(0, dataIndex.indexOf(":"));//조상 index
+						var parentIndex = dataIndex.substring(0, dataIndex.lastIndexOf(":"));//부모 index
+						
+						if(2 < dataIndex.lastIndexOf(":")){//레벨이 3인경우
+							var colCnt = parseInt($("thead [data-index='"+parentIndex+"']").attr("colspan"))-1;
+			    			$("thead [data-index='"+parentIndex+"']").attr("colspan", colCnt);
+			    			if($("thead [data-index='"+parentIndex+"']").attr("colspan") == "0"){
+			    				$("thead [data-index='"+parentIndex+"']").css("display", "none");
+			    				
+			    			}
+						}
+						
+						if(isNaN(parseInt($("thead [data-index='"+dataIndex+"']").attr("colspan")))){//숫자가 이닌경우(true)
+							if(grandIndex != ""){
+								var colCnt = parseInt($("thead [data-index='"+grandIndex+"']").attr("colspan"))-1;
+				    			$("thead [data-index="+grandIndex+"]").attr("colspan", colCnt);
+							}
+			    			
+						}else{//숫자인 경우(false)
+							if(grandIndex != ""){//조상 인덱스가 있는경우
+								var colCnt = parseInt($("thead [data-index='"+grandIndex+"']").attr("colspan"))-parseInt($("thead [data-index='"+dataIndex+"']").attr("colspan"));
+				    			$("thead [data-index="+grandIndex+"]").attr("colspan", colCnt);//조상
+							}
+			    			$("thead [data-index^='"+dataIndex+"']").css("display", "none");
+			    			
+			    			
+							for(var k=0; k < $("thead [data-index^='"+dataIndex+"']").length; k++){
+								var tmpItemId = "";
+				    			var tmpDataId = "";
+				    			var tIndex = "";
+								//표측 데이터 숨김처리
+								tmpDataId = $("thead [data-index^='"+dataIndex+"']")[k].attributes[0].value;
+								if(tmpDataId != ""){
+									tIndex = $("[data-id="+tmpDataId+"]").index()+1;
+									tmpItemId = $("thead [data-index^='"+dataIndex+"']")[k].attributes[1].value;
+									if(tmpItemId != ""){
+										$("tbody [item-num="+tIndex+"][item-id="+tmpItemId+"]").css("display", "none");								
+									}else{
+										$("tbody [item-num="+tIndex+"]").css("display", "none");
+									}
+								}
+							}
+						}
+					}
+				}else{//조회 설정 내용 일치 않는 경우/ 비슷한 문자 추출
+					if(textArr[j].charAt(0) == "G"){//항목그룹이 존재하는경우
+						var grpCd = textArr[j].substring(0, textArr[j].indexOf("T"));//항목그룹코드
+						var itemCd = textArr[j].substring(textArr[j].indexOf("T"));//항목코드
+						
+						//공백체크
+						if(grpCd != ""){
+							$("thead [item-id="+grpCd+"]").attr("colspan", parseInt($("[item-id="+grpCd+"]").attr("colspan"))-1);
+						}
+						
+						if(itemCd != ""){
+							$("thead [item-id="+itemCd+"]").css("display", "none");
+						}
+			
+					}else if(textArr[j].charAt(0) == "T"){//항목이 존재하는 경우
+						var itemCd = textArr[j].substring(textArr[j].indexOf("T")+3);//항목코드 제외 후 문자 추출
+						//공백체크
+						if(itemCd != ""){
+							$("thead [item-id="+itemCd+"]").css("display", "none");
+							if( 2 < $("thead tr").length ){
+								for(var k=0; k < $("thead [item-id="+itemCd+"]").length; k++){//헤더에 주기가 여러개인 경우 반복.
+									//attributes[2] > data-index
+									var dataIndex = $("thead [item-id="+itemCd+"]")[k].attributes[2].nodeValue;
+									var grandIndex = dataIndex.substring(0, dataIndex.indexOf(":"));//조상 index
+									if(grandIndex != ""){//조상 index가 존재하는경우
+										var colCnt = parseInt($("thead [data-index='"+grandIndex+"']").attr("colspan"))-1;
+						    			$("thead [data-index="+grandIndex+"]").attr("colspan", colCnt);
+									}
+									
+									if(2 < dataIndex.lastIndexOf(":")){//레벨이 3인경우
+										var parentIndex = dataIndex.substring(0, dataIndex.lastIndexOf(":"));//부모 index
+										var colCnt = parseInt($("thead [data-index='"+parentIndex+"']").attr("colspan"))-1;
+						    			$("thead [data-index='"+parentIndex+"']").attr("colspan", colCnt);
+						    			if($("thead [data-index='"+parentIndex+"']").attr("colspan") == "0"){
+						    				$("thead [data-index='"+parentIndex+"']").css("display", "none");
+						    			}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			
+			/*표측*/
+			var parentLen = $("tbody [item-id='"+textArr[j]+"']").parent().length;
+			if(parentLen == 1){
+		    	var dId= $("[item-id="+textArr[j]+"]").parent().attr("id");
+				if(1 < $("#"+dId+" th").length){//th가 1개 이상인 경우
+					var index = $("#"+dId).find("[item-id="+textArr[j]+"]").index();
+					//여기 3레벨일때 확인
+					if(index == 0 || ($("#"+dId).index() == 0 && index == 1 )){//첫번째 th인 경우
+						if(textArr[j].charAt(0) == "G"){//항목그룹이 존재하는경우(항목인 경우)
+			    			var grpCd = textArr[j].substring(0, textArr[j].indexOf("T"));//항목그룹코드
+			    			if(grpCd != ""){//
+			    				var rowCnt = parseInt($("[item-id="+grpCd+"]").attr("rowspan"))-parseInt($("[item-id="+textArr[j]+"]").attr("rowspan"));
+				    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt);
+				    			var childRowCnt = parseInt($("[item-id="+textArr[j]+"]").attr("rowspan"));
+				    			
+								for(var k=0; k < childRowCnt; k++){
+									if(k == 0){
+										$("[item-id="+textArr[j]+"]").css("display", "none");
+										$("[item-id="+textArr[j]+"]").next().css("display", "none");
+										$("#"+dId+" td").css("display", "none");
+									}else{
+										$("#"+dId).css("display", "none");
+									}
+									if(k != childRowCnt-1){
+										dId = $("#"+dId).next()[0].id;
+									}else{
+						    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt+1);
+									}
+								}
+			    			}else{//최상위가 항목그룹인 경우(3레벨)
+			    				var rowCnt = parseInt($("[item-id="+textArr[j]+"]").attr("rowspan"));//rowspan 수
+								for(var k=0; k < rowCnt; k++){
+									$("#"+dId).css("display", "none");
+									if(k != rowCnt-1){
+										dId = $("#"+dId).next()[0].id;
+									}
+								}
+			    			}
+			    		}else{//분류인경우
+							var rowCnt = parseInt($("[item-id="+textArr[j]+"]").attr("rowspan"));//rowspan 수
+							for(var k=0; k < rowCnt; k++){
+								$("#"+dId).css("display", "none");
+								if(k != rowCnt-1){
+									dId = $("#"+dId).next()[0].id;
+								}
+							}
+			    		}
+					}else if(index == 1 && 2 < $("#"+dId+" th").length){//두번째 th인 경우
+						if(textArr[j].charAt(0) == "G"){//항목그룹이 존재하는경우(항목인 경우)
+			    			var grpCd = textArr[j].substring(0, textArr[j].indexOf("T"));//항목그룹코드
+			    			if(grpCd != ""){//그룹코드가 존재하는경우
+			    				var rowCnt = parseInt($("[item-id="+grpCd+"]").attr("rowspan"))-parseInt($("[item-id="+textArr[j]+"]").attr("rowspan"));
+				    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt);
+				    			var childRowCnt = parseInt($("[item-id="+textArr[j]+"]").attr("rowspan"));
+				    			
+								for(var k=0; k < childRowCnt; k++){
+									if(k == 0){
+										$("[item-id="+textArr[j]+"]").css("display", "none");
+										$("[item-id="+textArr[j]+"]").next().css("display", "none");
+										$("#"+dId+" td").css("display", "none");
+									}else{
+										$("#"+dId).css("display", "none");
+									}
+									if(k != childRowCnt-1){
+										dId = $("#"+dId).next()[0].id;
+									}else{
+						    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt+1);
+									}
+								}
+			    			}
+						}
+					}else{//첫번째 th가 아닌 경우
+			    		$("[item-id="+textArr[j]+"]").css("display", "none");
+			    		$("#"+dId+" td").css("display", "none");
+					}
+		    	}else{//th가 1개인 경우
+		    		if(textArr[j].charAt(0) == "G"){//항목그룹이 존재하는경우
+		    			var grpCd = textArr[j].substring(0, textArr[j].indexOf("T"));//항목그룹코드
+		    			var rowCnt = parseInt($("[item-id="+grpCd+"]").attr("rowspan"))-1;
+		    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt);
+		    		}
+			    	$("#"+dId).css("display", "none");
+		    	}
+			}else{//부모 tr이 없는 경우 ==> 비슷한 문자열 추출
+				var itemId = $("tbody [item-id*='"+textArr[j]+"']").attr("item-id");
+				if(textArr[j] == itemId){//문자열이 동일한경우
+					$("[item-id="+textArr[j]+"]").css("display", "none");
+				}else{//문자열이 동일하지 않은경우 문자열 추출
+					var textLen = $("tbody [item-id*='"+textArr[j]+"']").length;
+					if( 0 < textLen){//비슷한 문자열이 존재 하는경우
+						for(var k=0; k < textLen; k++){
+							var dataId = "";
+							var dId = "";
+							if(1 < parseInt($("tbody [item-id="+itemId+"]").attr("rowspan"))){//첫번째 item-id로 추출해서 rowspan이 있는지 확인(2개 이상)
+								dataId = $("[item-id*="+textArr[j]+"]")[k].dataset.id;
+								dId = $("[data-id="+dataId+"]").parent().attr("id");
+							}else{
+								if(itemId.length == $("[item-id*="+textArr[j]+"]")[k].attributes[2].value.length){
+									dataId = $("[item-id*="+textArr[j]+"]")[k].dataset.id;
+									dId = $("[data-id="+dataId+"]").parent().attr("id");
+								}else{
+									dataId = "";
+									dId = "";		
+								}
+							}
+							
+							if(dataId != "" && dId != ""){
+								if(1 < $("#"+dId+" th").length){//th가 1개 이상인 경우
+						    		$("[data-id="+dataId+"]").css("display", "none");
+						    		$("#"+dId+" td").css("display", "none");
+						    	}else{//th가 1개인 경우
+						    		if(textArr[j].charAt(0) == "G"){//항목그룹이 존재하는경우
+						    			var grpCd = textArr[j].substring(0, textArr[j].indexOf("T"));//항목그룹코드
+						    			var rowCnt = parseInt($("[item-id="+grpCd+"]").attr("rowspan"))-1;
+						    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt);
+						    		}else{//분류 & 항목인 경우
+						    			itemId = $("[data-id="+dataId+"]").attr("item-id");
+						    			var itemIdIndex = itemId.indexOf(textArr[j]);
+										var itemStr = ""; 
+										if(0 < itemIdIndex){
+											itemStr = itemId.substring(0, itemIdIndex);
+										}else{
+											itemStr = itemId.substring(textArr[j].length);
+										}
+										
+										if(itemStr.charAt(0) == "G"){//항목그룹이 존재하는경우
+							    			var grpCd = itemStr.substring(0, itemStr.indexOf("T"));//항목그룹코드
+							    			var rowCnt = parseInt($("[item-id="+grpCd+"]").attr("rowspan"))-1;
+							    			$("[item-id="+grpCd+"]").attr("rowspan", rowCnt);
+										}
+										
+										var index = $("[item-id="+itemStr+"]").index();
+										if(index == 1){//th가 두번째에 위치 할 경우
+											var firstItemId = $("[item-id="+itemStr+"]").parent().attr("id");
+											var rowCnt = parseInt($("#"+firstItemId+" th").eq(1).attr("rowspan"))-1;
+											$("#"+firstItemId+" th").eq(1).attr("rowspan", rowCnt);
+										}else{
+											var rowCnt = parseInt($("[item-id="+itemStr+"]").attr("rowspan"))-1;
+							    			$("[item-id="+itemStr+"]").attr("rowspan", rowCnt);
+										}
+						    		}
+							    	$("#"+dId).css("display", "none");
+						    	}
+							}
+						}							
+					}else{//항목 [data-index]미존재
+						if(textArr[j].charAt(0) == "G"){//항목그룹이 존재하는경우(1106 행렬전환 후)
+							var grpCd = textArr[j].substring(0, textArr[j].indexOf("T"));//항목그룹코드
+							var itemCd = textArr[j].substring(textArr[j].indexOf("T"));//항목코드
+
+							if(grpCd != ""){//항목그룹코드가 존재하는 경우
+								$("[item-id="+grpCd+"]").attr("colspan", parseInt($("[item-id="+grpCd+"]").attr("colspan"))-1);
+							}
+							$("[item-id="+itemCd+"]").css("display", "none");
+						}else if(textArr[j].charAt(0) == "T"){//항목이 처음 존재하는경우
+							var tmpText = textArr[j].substring(textArr[j].indexOf("T")+3);
+							if(tmpText != ""){
+								var parentId = $("[item-id="+tmpText+"]").parent().attr("id");
+								//$("[item-id="+tmpText+"]").css("display", "none");
+								$("#"+parentId).css("display", "none");
+							}
+						}
+					}
+				}
+			}
+    	}
+    }
+}
+
+//틀고정 - append child
+//@todo 소수점 계산으로 위치 틀어짐 px 단위 짝수 추천
+function fn_tableAppendChild(appendObj){
+
+	const tableNode = appendObj.emptyTable;
+	const childNode = appendObj.tableChildNode;
+	const type = appendObj.nodeType;
+	const bodyWidh = appendObj.bodyWidh;
+	let topPx = appendObj.posTop;//table thead,tbody 기본 위치값
+	let nodeDisplay = 'none';
+
+	//통계표 form 아래 입력
+	document.choseChart.appendChild(tableNode);
+	tableNode.appendChild(childNode);
+
+	if(type === 'h'){
+
+		topPx -= 11;//margin top, border top값
+
+		childNode.childNodes.forEach(function(trEle){
+
+			const trClassNm = trEle.classList?.value;
+
+			if(trClassNm !== 'bg') return;
+
+			if(trEle.id !== ''){
+				trEle.id = 'clone_h_'+trEle.id;
+			}else if(trEle.dataset.id !== ''){
+				trEle.dataset.id = 'clone_h_' + trEle.dataset.id;
+			}
+
+			trEle.childNodes.forEach(function(thEle){
+
+				const thNodeTxt = thEle?.nodeName.toLowerCase();
+
+				if(thNodeTxt !== 'th') return;
+
+				let selectNode = !!thEle.id ? '#'+thEle.id : 'th[data-index="'+thEle.dataset.index+'"]';
+				//offsetWidth는 정수
+				let originOffsetWidth = document.querySelector(selectNode).getBoundingClientRect().width;
+
+				thEle.style.minWidth = originOffsetWidth-11;//11(순수width계산값)
+
+			});
+
+		});
+
+	}else if(type === 'b'){
+
+		topPx += 2;//+1 높이값 보정
+		nodeDisplay = window.scrollX > 0 ? '' : nodeDisplay;
+		tableNode.style.maxWidth = bodyWidh;//너비값
+
+		childNode.querySelectorAll('td').forEach(function(ele){
+			//td 모두 삭제
+			ele.remove();
+		});
+
+	}
+
+	tableNode.id = 'clone_'+type+'_'+tableNode.id;//clone
+	tableNode.style.display = nodeDisplay;//thead y축 이동부터 보이기
+	tableNode.style.position = 'fixed';//고정
+	tableNode.style.top = topPx;//위치값
+
+	return tableNode;
+
+}
+
+//스크롤 이벤트 관리 목록
+let scrollNodeList = [];
+
+/**
+ * window 스크롤 이벤트 추가
+ * @param {node} 엘리멘탈명, {type} 이벤트 종류, {fn} 실행 함수명
+ * @todo window만 가능, stat_frame는 안되는 경우 있음
+ */
+function fn_addNodeScrollEvent(node, type, fn){
+	//중복없이 입력되게 수정 필요
+	scrollNodeList.push({node, type, fn});
+	//미사용 스크롤 이벤트 제거
+	fn_removeNodeScrollEvent(scrollNodeList);
+
+	window.addEventListener(type, fn);
+}
+
+/**
+ * window 스크롤 이벤트 삭제
+ * @param {node} 엘리멘탈명, {type} 이벤트 종류, {fn} 실행 함수명
+ * @todo window만 가능, 중복아이디 쌓이는 경우가 있으니 clone 할 때 중복 제거하면 scrollNodeList 제거 방식 변경하기
+ *		중복제거 못 하는 경우 set 추천
+ */
+function fn_removeNodeScrollEvent(scrollNodeList){
+
+	if(scrollNodeList === undefined || scrollNodeList.length === 0) return;
+
+	for(let i=0;i<scrollNodeList.length;i++){
+		const node = scrollNodeList[i].node;
+		const type = scrollNodeList[i].type;
+		const fn = scrollNodeList[i].fn;
+
+		scrollNodeList = scrollNodeList.filter(list => list.node !== node || list.fn !== fn);
+
+		window.removeEventListener(type, fn);
+	}
+
+}
+
+/**
+ * 틀고정 - 스크롤 이벤트
+ * @param 이벤트 추가, 삭제를 위해서 파라미터 제외
+ * @todo
+ * 	1) cloneThead, cloneTbody를 사용하지 않고 재사용할 수 있도록 수정
+ * 	2) x축 좌표 0인 경우 clone 요소 생성 순서로 표측이 좌표 튀는 문제 발생
+ 		display:none인 경우 너비, 높이 값 없으므로 visibility:hidden 또는 절대값 좌표 계산으로 수정
+ */
+function fn_displayNode(){
+
+	if(scrollNodeList === undefined) return;
+
+	for(let i=0;i<scrollNodeList.length;i++){
+
+		const node = scrollNodeList[i].node;
+		if(node === null) continue;
+
+		//모바일에서 주석,출처 영역 고정 안함
+		const isMobile = navigator.userAgent;
+		if('#clone_sttsEtcInfos'.indexOf(node) >= 0 && (isMobile.indexOf('iPhone') > -1  || isMobile.indexOf('Android') > -1)){
+			node.style.display = 'none';
+			continue;
+		}
+
+		let posX = window.scrollX;
+		let posY = window.scrollY;
+		let cloneNode = document.querySelector('#'+node);
+
+		if(node.indexOf('clone_h_t_Table_') >= 0){//thead
+
+			cloneNode.style.left = -posX;//y축 틀고정 중 x축 이동 시
+			cloneNode.style.display = posY > 0 ? '' : 'none';
+
+		}else if(node.indexOf('clone_b_t_Table_') >= 0){//tbody
+
+			const stts = node.slice(node.lastIndexOf('_')+1);
+			const btnHeight = Math.ceil(document.querySelector('#clone_ti_btn').getBoundingClientRect().height);
+			const theadHeight = document.querySelector('#t_Table_'+stts).querySelector('[id^=head_m]').getBoundingClientRect().height;
+			const top = btnHeight+theadHeight-10;//margin-top:10 빼기
+
+			cloneNode.style.top = top-posY+1;//x축 틀고정 y축 이동 시
+			cloneNode.style.display = posX > 0 ? '' : 'none';
+
+		}else{
+			cloneNode.style.display = (posX > 0 || posY > 0) ? '' : 'none';
+		}
+
+	}
+
+}
+
+/**
+ * 틀고정 - 노드 복사, 노드 추가, 스크롤 이벤트 추가
+ * @param {string} 통계표 코드
+ * @todo 기능별 함수 분리 => 노드 복사, append, css 추가, 스크롤 이벤트, fixedList끼리의 공통화 조건 만들 수 있는 방향으로 수정하기
+ * @description 증감비교 함수에서도 사용 중
+ */
+function fn_gridFixed(sttsCd, type) {
+
+	const originTable = document.querySelector('#t_Table_'+sttsCd);
+//	const originTableTop = Math.ceil(originTable.getBoundingClientRect().top);
+	const originTableTop = originTable.offsetTop;
+	const originThead = originTable.querySelector('[id^=head_m]').getBoundingClientRect();
+
+	//틀고정 || 해제 버튼 숨기기
+	fn_chageFixBtn('O', type);
+
+	//'tbody', 'thead' 순서에 따라서 표두, 표측 가리는게 달라짐//tbody>tr>th를 또 복사하는 이유는 fixed시 해당 부분만큼 thead 너비값이 빠져서
+	let fixedList = ['#ti_btn', 'div.ti_stts_title', '#sttsCdUnit', 'thead', 'tbody'];
+
+	if(type === 'M'){//출처주석영역
+		fixedList = ['#sttsEtcInfos'];
+	}
+
+	//요소 생성 순서 중요tbody부터 생성 시 x,y축 틀고정(fixed) 먼저 생성된게 아래로 간다
+	//틀고정 || 버튼, 단위, 주석 영영 고정
+	fixedList.forEach(function(fixNode,i){
+
+		let cloneNodeId;
+
+		if(fixNode === 'tbody' || fixNode === 'thead'){
+
+			const emptyTable = originTable.cloneNode(false);
+			//tbody 하위까지 복사
+			const tableChildNode = originTable.querySelector(fixNode).cloneNode(true);
+			const positionTop = fixNode === 'thead' ? originTableTop+1 : originTableTop+originThead.height-10;
+			const type = fixNode === 'thead' ? 'h' : 'b';
+
+			const appendObj = {
+					emptyTable : emptyTable,
+					tableChildNode : tableChildNode,
+					posTop : positionTop,
+					nodeType : type,
+					bodyWidh : originThead.width,
+			}
+
+			const cloneNode = fn_tableAppendChild(appendObj);
+
+			cloneNodeId = cloneNode.id;
+
+			//thead > tr > th:first 한번 더 복사하는 이유는 세로스크롤 0px인 상태로 가로스크롤 이벤트 발생시 지나간 표두(연도)를 가려달라는 요청이 있었음
+			//@todo 하드코딩에서 thead, tbody 생성 부분에 별도 계산 처리하게 수정하기, 세로 스크롤 이동하는 경우 좌표 고정이어서 화면 밖으로 사라짐
+			if(fixNode === 'thead'){
+				//@todo 현재 중복 생성 방지 기능이 없어 복사 본 중 하나만 조회하게 강제
+				const firstCloneTable = document.querySelector('table[id^=clone_h_t_Table]');
+				const firstTh = firstCloneTable.querySelector('tr:first-child > th:first-child');
+				const minWidth = firstTh.style.minWidth;
+				const coverDiv = document.createElement('div');
+				//
+				document.choseChart.appendChild(coverDiv);
+
+				//box-sizing 안하고 border 값 빼기
+				coverDiv.id = 'clone_side_cover';
+				coverDiv.style.background = '#e5f7f7';
+				coverDiv.style.position = 'fixed';
+				coverDiv.style.top = positionTop-1;//-1(border)
+				coverDiv.style.height = Math.round(originThead.height)-1;//-1(border)
+				coverDiv.style.minWidth = Math.round(originThead.width)-1;//-1(border)
+				coverDiv.style.border = '1px solid #b4c1bf';
+				//coverDiv.innerHtml = '<span class=txt=blind>가로스크롤 표두 가리기</span>';//웹접근성에 걸리는 경우
+				coverDiv.style.zIndex = 3;//tbody보다만 높으면 된다(순서상 아래 위치하기 때문)
+			}
+
+		}else{
+
+			cloneNodeId = fn_gridUtilFixed(fixNode);
+
+		}
+
+		if(type !== 'M'){//출처주석영역은 위치 고정이라 제외
+			//위에서 return으로 객체 정보 받고 node넣기
+			fn_addNodeScrollEvent(cloneNodeId, 'scroll', fn_displayNode);
+		}
+
+	});
+	//x축 최대값으로 이동 => 스크롤 길이보다 큰 경우 끝으로 이동
+	window.scrollTo(originTable.clientWidth,0);
+
+	//틀고정 여부 저장
+	sessionStorage.setItem('gridFixFlag'+type, 'Y');
+
+}
+
+/**
+ * 틀고정 - 통계표 이외 정보 고정
+ * @param {string} selector(id, class 등)
+ * @description
+ * 	1) margin에 따라서 실제 top에 수치를 적용해야하는데 style, class명으로 css주는 방법에
+ * 		따라서 불러오는 방식이 다름 getComputedStyle을 사용하면 class로 된 css도 가져올 수 있음
+ * 	2) element의 너비, 높이가 정확히 계산 안 되는 이유 중 하나는 요소들이 소수점으로 지정, 정수형의 크기를 갖게 하는 것을 권장
+ * 		- getBoundingClientRect().top는 스크롤 위치에 따른 상대적 수치 제공
+ * 		- offsetTop은 position을 기준으로 가져온다 (정수 return)
+ * @todo 1) 같은 이름의 id clone 가능함 수정하고 fn_removeGridFixed 함수 조건 변경할 것
+ 		 2) 주석영역분리를 단순 분기 처리 => 기능 분리 함수 내용 변경할 것
+ */
+function fn_gridUtilFixed(nodeId){
+
+	const nId = nodeId;
+	const oEle = document.querySelector(nId);
+
+	let poxTop = 0;
+
+	const cEle = oEle.cloneNode(true);
+	const cEId = !!oEle.id ? oEle.id : oEle.classList[0];
+
+	switch (nId) {
+		case '#ti_btn':
+			//cEle.style.height = document.querySelector('table[id^=t_Table_] thead').getBoundingClientRect().top-1;
+			cEle.style.height = document.querySelector('table[id^=t_Table_]').offsetTop;
+			break;
+		case 'div.ti_stts_title':
+			poxTop = oEle.offsetTop - 20;
+			break;
+		case '#sttsCdUnit':
+			poxTop = oEle.offsetTop - 10;
+			cEle.style.textAlign = 'right';
+			break;
+		case '#sttsEtcInfos':
+			//전체 height가 줄어들어서 줄어든 사이즈만큼 보정(resizeIframeGen 함수 기준)
+			if(document.documentElement.scrollHeight/2 < 500){
+				poxTop = oEle.offsetTop - 5;
+			}else{
+				poxTop = document.querySelector('#stat_frame').clientHeight -  oEle.getBoundingClientRect().height - 11;
+			}
+			break;
+		default:
+			break;
+	}
+
+	cEle.id = 'clone_'+cEId;
+	cEle.style.background = 'white';
+	cEle.style.width = '100%';
+	cEle.style.position = 'fixed';//고정
+	//cEle.style.display = 'none';
+	cEle.style.top = poxTop;
+	cEle.style.zIndex = 2;
+
+	document.body.appendChild(cEle);
+
+	return cEle.id.toString();
+
+}
+
+/**
+ * 틀고정 해제
+ * @description 증감비교와 초기화에서도 사용 중
+ */
+function fn_removeGridFixed(type){
+
+	const cloneTables = document.querySelectorAll('[id^="clone_"]');
+
+	//복사한 노드 삭제-@todo 같은 이름의 id clone 가능함 fn_gridUtilFixed 함수에서 막고 조건 변경할 것
+	if(type == 'E'){
+		cloneTables.forEach(function(ele){
+			//메타데이터 타입이 아닐 때 삭제 안 하고 다음으로
+			if(ele.id === 'clone_sttsEtcInfos') return;
+			ele.remove();
+		});
+	}else{
+		cloneTables.forEach(function(ele){
+			if(ele.id !== 'clone_sttsEtcInfos') return;
+			ele.remove();
+		});
+	}
+
+	//틀고정 || 해제 버튼 숨기기
+	fn_chageFixBtn('U', type);
+
+	//새로고침 틀고정 여부 삭제
+	sessionStorage.removeItem('gridFixFlag'+type);
+
+	//미사용 스크롤 이벤트 제거
+	fn_removeNodeScrollEvent();
+
+}
+
+//@todo clone 하는 경우 버튼부분도 복사되어서 버튼 보여주기 방식 변경 한 것으로 버튼은 clone 제외 혹은 다른 방식 사용할지 정해서 수정하거나 없애기
+//display, type
+function fn_chageFixBtn(display, type){
+
+	let isFixedDisplay = 'none';
+	let isUnFixedDisplay = '';
+
+	//틀고정 || 해제 버튼 숨기기
+	let fixedBtn = 'a[data-attr=fixed]';
+	let unFixedBtn = 'a[data-attr=unFixed]';
+
+	if(type === 'M'){
+		fixedBtn = 'a[data-attr=etcFixed]';
+		unFixedBtn = 'a[data-attr=etcUnFixed]';
+	}
+
+	if(display === 'U'){
+		isFixedDisplay = '';
+		isUnFixedDisplay = 'none';
+	}
+
+	const fixedBtnList = document.querySelectorAll(fixedBtn);
+	const unFixedBtnList = document.querySelectorAll(unFixedBtn);
+
+	fixedBtnList.forEach(function(ele){
+		ele.style.display = isFixedDisplay;
+	});
+
+	unFixedBtnList.forEach(function(ele){
+		ele.style.display = isUnFixedDisplay;
+	});
+
+}
+
+</script>
+</head>
+<body id="stat_frame" style="height:auto;"onload="resizeIframeGen();">
+<div id="ti_btn" class="ti_btn e">
+	<span><!--소스코드 보안진단 -->
+		<label for="searchWrdF016302"></label>
+		<div class="search_tab" style="display: none;">
+			<input type="text" id="searchWrdF016302" name="searchWrdF016302" placeholder="검색어를 입력하세요." onkeypress="if(event.keyCode==13) {idxSch('F016302'); return false;}" title="통계표검색" />
+			<a class="search" href="javascript:idxSch('F016302')" title="검색">검색</a>
+		</div>
+		<a class="btn_base btn_bl" id="btn_switch" href="javascript:fn_openSwitch();">행렬전환</a>
+		<a href="javascript:fn_settingCheck('F016302')" title="조회설정">조회설정</a>
+		<a href="javascript:fn_openFindData('F016302');" id="dataMap_F016302" title="데이터찾기">데이터찾기</a>	
+		<!-- 23년 개선사항 -->	
+		<a href="javascript:fn_heatMapCheck('F016302');" id="heatMap_F016302" title="heatMap">heatMap</a>	
+		<a id="btn_p" href="javascript:fn_btnPClick('F016302')" title="증감비교">증감비교</a>
+		<a href="javascript:fn_btnP('F016302')" title="전체 증감비교">전체 증감비교</a>
+		<a href="javascript:fn_idxReset('F016302')" title="초기화" class="reset">초기화</a>
+		<a id="excelButton" href="javascript:excelDown();" title="통계표다운로드">통계표다운로드</a>
+		<a href="javascript:fn_gridFixed('F016302', 'E')" data-attr="fixed" title="틀고정">틀고정</a>
+		<a href="javascript:fn_removeGridFixed('E')" data-attr="unFixed" title="틀해제" style="display: none;">틀해제</a>
+		<a href="javascript:fn_gridFixed('F016302', 'M')" data-attr="etcFixed" title="출처영역고정">출처영역고정</a>
+		<a href="javascript:fn_removeGridFixed('M')" data-attr="etcUnFixed" title="출처영역해제" style="display: none;">출처영역해제</a>
+	</span>
+</div>
+<div class="ti_stts_title">성, 연령 및 소득수준별 문화예술 및 스포츠 관람률</div>
+
+<div class="con_table">
+	<input type="hidden" id="comp1" value="">
+	<input type="hidden" id="comp2" value="">
+	<input type="hidden" id="oper" value="">
+	<input type="hidden" id="textData" value="">
+	<p id="sttsCdUnit">[단위 : %]</p>
+	<form id="choseChart" name="choseChart">
+	<!--소스코드 보안진단 -->
+	 <table id="t_Table_F016302" summary="통계표 년도별 정보 제공 리스트 표입니다."class="table_style_2" style="white-space:nowrap;">
+		<caption>통계표</caption>
+			<thead>
+				<tr id='trHeaderF016302_1' data-headers='td_F016302_cc_m' class='bg'>
+					<th id="head_m_F016302" data-id="head_m_F016302" scope="col" colspan="2" rowspan="3">&nbsp;</th> <!-- 소트_sunK-->
+					<!-- 표두-->
+					<th data-id='tF016302_h_0' item-id='2019Y' data-index='0' data-name='td_F016302_cc_0' class="tc" data-headers='td_F016302_cc_0' colspan='16' rowspan='1'>2019</th>
+<th data-id='tF016302_h_1' item-id='2021Y' data-index='1' data-name='td_F016302_cc_1' class="tc" data-headers='td_F016302_cc_1' colspan='16' rowspan='1'>2021</th>
+<th data-id='tF016302_h_2' item-id='2023Y' data-index='2' data-name='td_F016302_cc_2' class="tc" data-headers='td_F016302_cc_2' colspan='16' rowspan='1'>2023</th>
+<th data-id='tF016302_h_3' item-id='2025Y' data-index='3' data-name='td_F016302_cc_3' class="tc" data-headers='td_F016302_cc_3' colspan='16' rowspan='1'>2025</th>
+</tr><tr data-id='trHeaderF016302_2' class='bg'><th data-id='tF016302_h_00' item-id='C01001' data-index='0:0' data-name='td_F016302_cc_00' class="tc" data-headers='td_F016302_cc_00' nowrap='nowrap'  rowspan='1'>전체</th>
+<th data-id='tF016302_h_01' item-id='C01002' data-index='0:1' data-name='td_F016302_cc_01' class="tc" data-headers='td_F016302_cc_01' nowrap='nowrap'  rowspan='1'>남자</th>
+<th data-id='tF016302_h_02' item-id='C01003' data-index='0:2' data-name='td_F016302_cc_02' class="tc" data-headers='td_F016302_cc_02' nowrap='nowrap'  rowspan='1'>여자</th>
+<th data-id='tF016302_h_03' item-id='C01004' data-index='0:3' data-name='td_F016302_cc_03' class="tc" data-headers='td_F016302_cc_03' nowrap='nowrap'  rowspan='1'>13-19세</th>
+<th data-id='tF016302_h_04' item-id='C01005' data-index='0:4' data-name='td_F016302_cc_04' class="tc" data-headers='td_F016302_cc_04' nowrap='nowrap'  rowspan='1'>20-29세</th>
+<th data-id='tF016302_h_05' item-id='C01006' data-index='0:5' data-name='td_F016302_cc_05' class="tc" data-headers='td_F016302_cc_05' nowrap='nowrap'  rowspan='1'>30-39세</th>
+<th data-id='tF016302_h_06' item-id='C01007' data-index='0:6' data-name='td_F016302_cc_06' class="tc" data-headers='td_F016302_cc_06' nowrap='nowrap'  rowspan='1'>40-49세</th>
+<th data-id='tF016302_h_07' item-id='C01008' data-index='0:7' data-name='td_F016302_cc_07' class="tc" data-headers='td_F016302_cc_07' nowrap='nowrap'  rowspan='1'>50-59세</th>
+<th data-id='tF016302_h_08' item-id='C01009' data-index='0:8' data-name='td_F016302_cc_08' class="tc" data-headers='td_F016302_cc_08' nowrap='nowrap'  rowspan='1'>60세&nbsp;이상</th>
+<th data-id='tF016302_h_09' item-id='C01010' data-index='0:9' data-name='td_F016302_cc_09' class="tc" data-headers='td_F016302_cc_09' nowrap='nowrap'  rowspan='1'>100만원&nbsp;미만</th>
+<th data-id='tF016302_h_010' item-id='C01011' data-index='0:10' data-name='td_F016302_cc_010' class="tc" data-headers='td_F016302_cc_010' nowrap='nowrap'  rowspan='1'>100-200만원&nbsp;미만</th>
+<th data-id='tF016302_h_011' item-id='C01012' data-index='0:11' data-name='td_F016302_cc_011' class="tc" data-headers='td_F016302_cc_011' nowrap='nowrap'  rowspan='1'>200-300만원&nbsp;미만</th>
+<th data-id='tF016302_h_012' item-id='C01013' data-index='0:12' data-name='td_F016302_cc_012' class="tc" data-headers='td_F016302_cc_012' nowrap='nowrap'  rowspan='1'>300-400만원&nbsp;미만</th>
+<th data-id='tF016302_h_013' item-id='C01014' data-index='0:13' data-name='td_F016302_cc_013' class="tc" data-headers='td_F016302_cc_013' nowrap='nowrap'  rowspan='1'>400-500만원&nbsp;미만</th>
+<th data-id='tF016302_h_014' item-id='C01015' data-index='0:14' data-name='td_F016302_cc_014' class="tc" data-headers='td_F016302_cc_014' nowrap='nowrap'  rowspan='1'>500-600만원&nbsp;미만</th>
+<th data-id='tF016302_h_015' item-id='C01016' data-index='0:15' data-name='td_F016302_cc_015' class="tc" data-headers='td_F016302_cc_015' nowrap='nowrap'  rowspan='1'>600만원&nbsp;이상</th>
+<th data-id='tF016302_h_10' item-id='C01001' data-index='1:0' data-name='td_F016302_cc_10' class="tc" data-headers='td_F016302_cc_10' nowrap='nowrap'  rowspan='1'>전체</th>
+<th data-id='tF016302_h_11' item-id='C01002' data-index='1:1' data-name='td_F016302_cc_11' class="tc" data-headers='td_F016302_cc_11' nowrap='nowrap'  rowspan='1'>남자</th>
+<th data-id='tF016302_h_12' item-id='C01003' data-index='1:2' data-name='td_F016302_cc_12' class="tc" data-headers='td_F016302_cc_12' nowrap='nowrap'  rowspan='1'>여자</th>
+<th data-id='tF016302_h_13' item-id='C01004' data-index='1:3' data-name='td_F016302_cc_13' class="tc" data-headers='td_F016302_cc_13' nowrap='nowrap'  rowspan='1'>13-19세</th>
+<th data-id='tF016302_h_14' item-id='C01005' data-index='1:4' data-name='td_F016302_cc_14' class="tc" data-headers='td_F016302_cc_14' nowrap='nowrap'  rowspan='1'>20-29세</th>
+<th data-id='tF016302_h_15' item-id='C01006' data-index='1:5' data-name='td_F016302_cc_15' class="tc" data-headers='td_F016302_cc_15' nowrap='nowrap'  rowspan='1'>30-39세</th>
+<th data-id='tF016302_h_16' item-id='C01007' data-index='1:6' data-name='td_F016302_cc_16' class="tc" data-headers='td_F016302_cc_16' nowrap='nowrap'  rowspan='1'>40-49세</th>
+<th data-id='tF016302_h_17' item-id='C01008' data-index='1:7' data-name='td_F016302_cc_17' class="tc" data-headers='td_F016302_cc_17' nowrap='nowrap'  rowspan='1'>50-59세</th>
+<th data-id='tF016302_h_18' item-id='C01009' data-index='1:8' data-name='td_F016302_cc_18' class="tc" data-headers='td_F016302_cc_18' nowrap='nowrap'  rowspan='1'>60세&nbsp;이상</th>
+<th data-id='tF016302_h_19' item-id='C01010' data-index='1:9' data-name='td_F016302_cc_19' class="tc" data-headers='td_F016302_cc_19' nowrap='nowrap'  rowspan='1'>100만원&nbsp;미만</th>
+<th data-id='tF016302_h_110' item-id='C01011' data-index='1:10' data-name='td_F016302_cc_110' class="tc" data-headers='td_F016302_cc_110' nowrap='nowrap'  rowspan='1'>100-200만원&nbsp;미만</th>
+<th data-id='tF016302_h_111' item-id='C01012' data-index='1:11' data-name='td_F016302_cc_111' class="tc" data-headers='td_F016302_cc_111' nowrap='nowrap'  rowspan='1'>200-300만원&nbsp;미만</th>
+<th data-id='tF016302_h_112' item-id='C01013' data-index='1:12' data-name='td_F016302_cc_112' class="tc" data-headers='td_F016302_cc_112' nowrap='nowrap'  rowspan='1'>300-400만원&nbsp;미만</th>
+<th data-id='tF016302_h_113' item-id='C01014' data-index='1:13' data-name='td_F016302_cc_113' class="tc" data-headers='td_F016302_cc_113' nowrap='nowrap'  rowspan='1'>400-500만원&nbsp;미만</th>
+<th data-id='tF016302_h_114' item-id='C01015' data-index='1:14' data-name='td_F016302_cc_114' class="tc" data-headers='td_F016302_cc_114' nowrap='nowrap'  rowspan='1'>500-600만원&nbsp;미만</th>
+<th data-id='tF016302_h_115' item-id='C01016' data-index='1:15' data-name='td_F016302_cc_115' class="tc" data-headers='td_F016302_cc_115' nowrap='nowrap'  rowspan='1'>600만원&nbsp;이상</th>
+<th data-id='tF016302_h_20' item-id='C01001' data-index='2:0' data-name='td_F016302_cc_20' class="tc" data-headers='td_F016302_cc_20' nowrap='nowrap'  rowspan='1'>전체</th>
+<th data-id='tF016302_h_21' item-id='C01002' data-index='2:1' data-name='td_F016302_cc_21' class="tc" data-headers='td_F016302_cc_21' nowrap='nowrap'  rowspan='1'>남자</th>
+<th data-id='tF016302_h_22' item-id='C01003' data-index='2:2' data-name='td_F016302_cc_22' class="tc" data-headers='td_F016302_cc_22' nowrap='nowrap'  rowspan='1'>여자</th>
+<th data-id='tF016302_h_23' item-id='C01004' data-index='2:3' data-name='td_F016302_cc_23' class="tc" data-headers='td_F016302_cc_23' nowrap='nowrap'  rowspan='1'>13-19세</th>
+<th data-id='tF016302_h_24' item-id='C01005' data-index='2:4' data-name='td_F016302_cc_24' class="tc" data-headers='td_F016302_cc_24' nowrap='nowrap'  rowspan='1'>20-29세</th>
+<th data-id='tF016302_h_25' item-id='C01006' data-index='2:5' data-name='td_F016302_cc_25' class="tc" data-headers='td_F016302_cc_25' nowrap='nowrap'  rowspan='1'>30-39세</th>
+<th data-id='tF016302_h_26' item-id='C01007' data-index='2:6' data-name='td_F016302_cc_26' class="tc" data-headers='td_F016302_cc_26' nowrap='nowrap'  rowspan='1'>40-49세</th>
+<th data-id='tF016302_h_27' item-id='C01008' data-index='2:7' data-name='td_F016302_cc_27' class="tc" data-headers='td_F016302_cc_27' nowrap='nowrap'  rowspan='1'>50-59세</th>
+<th data-id='tF016302_h_28' item-id='C01009' data-index='2:8' data-name='td_F016302_cc_28' class="tc" data-headers='td_F016302_cc_28' nowrap='nowrap'  rowspan='1'>60세&nbsp;이상</th>
+<th data-id='tF016302_h_29' item-id='C01010' data-index='2:9' data-name='td_F016302_cc_29' class="tc" data-headers='td_F016302_cc_29' nowrap='nowrap'  rowspan='1'>100만원&nbsp;미만</th>
+<th data-id='tF016302_h_210' item-id='C01011' data-index='2:10' data-name='td_F016302_cc_210' class="tc" data-headers='td_F016302_cc_210' nowrap='nowrap'  rowspan='1'>100-200만원&nbsp;미만</th>
+<th data-id='tF016302_h_211' item-id='C01012' data-index='2:11' data-name='td_F016302_cc_211' class="tc" data-headers='td_F016302_cc_211' nowrap='nowrap'  rowspan='1'>200-300만원&nbsp;미만</th>
+<th data-id='tF016302_h_212' item-id='C01013' data-index='2:12' data-name='td_F016302_cc_212' class="tc" data-headers='td_F016302_cc_212' nowrap='nowrap'  rowspan='1'>300-400만원&nbsp;미만</th>
+<th data-id='tF016302_h_213' item-id='C01014' data-index='2:13' data-name='td_F016302_cc_213' class="tc" data-headers='td_F016302_cc_213' nowrap='nowrap'  rowspan='1'>400-500만원&nbsp;미만</th>
+<th data-id='tF016302_h_214' item-id='C01015' data-index='2:14' data-name='td_F016302_cc_214' class="tc" data-headers='td_F016302_cc_214' nowrap='nowrap'  rowspan='1'>500-600만원&nbsp;미만</th>
+<th data-id='tF016302_h_215' item-id='C01016' data-index='2:15' data-name='td_F016302_cc_215' class="tc" data-headers='td_F016302_cc_215' nowrap='nowrap'  rowspan='1'>600만원&nbsp;이상</th>
+<th data-id='tF016302_h_30' item-id='C01001' data-index='3:0' data-name='td_F016302_cc_30' class="tc" data-headers='td_F016302_cc_30' nowrap='nowrap'  rowspan='1'>전체</th>
+<th data-id='tF016302_h_31' item-id='C01002' data-index='3:1' data-name='td_F016302_cc_31' class="tc" data-headers='td_F016302_cc_31' nowrap='nowrap'  rowspan='1'>남자</th>
+<th data-id='tF016302_h_32' item-id='C01003' data-index='3:2' data-name='td_F016302_cc_32' class="tc" data-headers='td_F016302_cc_32' nowrap='nowrap'  rowspan='1'>여자</th>
+<th data-id='tF016302_h_33' item-id='C01004' data-index='3:3' data-name='td_F016302_cc_33' class="tc" data-headers='td_F016302_cc_33' nowrap='nowrap'  rowspan='1'>13-19세</th>
+<th data-id='tF016302_h_34' item-id='C01005' data-index='3:4' data-name='td_F016302_cc_34' class="tc" data-headers='td_F016302_cc_34' nowrap='nowrap'  rowspan='1'>20-29세</th>
+<th data-id='tF016302_h_35' item-id='C01006' data-index='3:5' data-name='td_F016302_cc_35' class="tc" data-headers='td_F016302_cc_35' nowrap='nowrap'  rowspan='1'>30-39세</th>
+<th data-id='tF016302_h_36' item-id='C01007' data-index='3:6' data-name='td_F016302_cc_36' class="tc" data-headers='td_F016302_cc_36' nowrap='nowrap'  rowspan='1'>40-49세</th>
+<th data-id='tF016302_h_37' item-id='C01008' data-index='3:7' data-name='td_F016302_cc_37' class="tc" data-headers='td_F016302_cc_37' nowrap='nowrap'  rowspan='1'>50-59세</th>
+<th data-id='tF016302_h_38' item-id='C01009' data-index='3:8' data-name='td_F016302_cc_38' class="tc" data-headers='td_F016302_cc_38' nowrap='nowrap'  rowspan='1'>60세&nbsp;이상</th>
+<th data-id='tF016302_h_39' item-id='C01010' data-index='3:9' data-name='td_F016302_cc_39' class="tc" data-headers='td_F016302_cc_39' nowrap='nowrap'  rowspan='1'>100만원&nbsp;미만</th>
+<th data-id='tF016302_h_310' item-id='C01011' data-index='3:10' data-name='td_F016302_cc_310' class="tc" data-headers='td_F016302_cc_310' nowrap='nowrap'  rowspan='1'>100-200만원&nbsp;미만</th>
+<th data-id='tF016302_h_311' item-id='C01012' data-index='3:11' data-name='td_F016302_cc_311' class="tc" data-headers='td_F016302_cc_311' nowrap='nowrap'  rowspan='1'>200-300만원&nbsp;미만</th>
+<th data-id='tF016302_h_312' item-id='C01013' data-index='3:12' data-name='td_F016302_cc_312' class="tc" data-headers='td_F016302_cc_312' nowrap='nowrap'  rowspan='1'>300-400만원&nbsp;미만</th>
+<th data-id='tF016302_h_313' item-id='C01014' data-index='3:13' data-name='td_F016302_cc_313' class="tc" data-headers='td_F016302_cc_313' nowrap='nowrap'  rowspan='1'>400-500만원&nbsp;미만</th>
+<th data-id='tF016302_h_314' item-id='C01015' data-index='3:14' data-name='td_F016302_cc_314' class="tc" data-headers='td_F016302_cc_314' nowrap='nowrap'  rowspan='1'>500-600만원&nbsp;미만</th>
+<th data-id='tF016302_h_315' item-id='C01016' data-index='3:15' data-name='td_F016302_cc_315' class="tc" data-headers='td_F016302_cc_315' nowrap='nowrap'  rowspan='1'>600만원&nbsp;이상</th>
+</tr><tr data-id='trSortF016302'><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_00_s' data-name='td_F016302_cc_00_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_1', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_1', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_1', 1, 'td_F016302_cc_00_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_1' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_01_s' data-name='td_F016302_cc_01_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_2', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_2', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_2', 1, 'td_F016302_cc_01_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_2' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_02_s' data-name='td_F016302_cc_02_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_3', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_3', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_3', 1, 'td_F016302_cc_02_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_3' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_03_s' data-name='td_F016302_cc_03_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_4', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_4', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_4', 1, 'td_F016302_cc_03_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_4' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_04_s' data-name='td_F016302_cc_04_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_5', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_5', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_5', 1, 'td_F016302_cc_04_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_5' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_05_s' data-name='td_F016302_cc_05_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_6', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_6', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_6', 1, 'td_F016302_cc_05_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_6' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_06_s' data-name='td_F016302_cc_06_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_7', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_7', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_7', 1, 'td_F016302_cc_06_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_7' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_07_s' data-name='td_F016302_cc_07_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_8', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_8', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_8', 1, 'td_F016302_cc_07_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_8' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_08_s' data-name='td_F016302_cc_08_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_9', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_9', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_9', 1, 'td_F016302_cc_08_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_9' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_09_s' data-name='td_F016302_cc_09_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_10', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_10', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_10', 1, 'td_F016302_cc_09_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_10' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_010_s' data-name='td_F016302_cc_010_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_11', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_11', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_11', 1, 'td_F016302_cc_010_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_11' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_011_s' data-name='td_F016302_cc_011_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_12', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_12', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_12', 1, 'td_F016302_cc_011_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_12' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_012_s' data-name='td_F016302_cc_012_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_13', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_13', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_13', 1, 'td_F016302_cc_012_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_13' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_013_s' data-name='td_F016302_cc_013_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_14', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_14', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_14', 1, 'td_F016302_cc_013_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_14' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_014_s' data-name='td_F016302_cc_014_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_15', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_15', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_15', 1, 'td_F016302_cc_014_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_15' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_015_s' data-name='td_F016302_cc_015_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_16', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_16', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_16', 1, 'td_F016302_cc_015_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_16' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_10_s' data-name='td_F016302_cc_10_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_17', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_17', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_17', 1, 'td_F016302_cc_10_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_17' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_11_s' data-name='td_F016302_cc_11_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_18', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_18', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_18', 1, 'td_F016302_cc_11_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_18' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_12_s' data-name='td_F016302_cc_12_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_19', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_19', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_19', 1, 'td_F016302_cc_12_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_19' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_13_s' data-name='td_F016302_cc_13_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_20', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_20', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_20', 1, 'td_F016302_cc_13_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_20' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_14_s' data-name='td_F016302_cc_14_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_21', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_21', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_21', 1, 'td_F016302_cc_14_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_21' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_15_s' data-name='td_F016302_cc_15_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_22', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_22', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_22', 1, 'td_F016302_cc_15_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_22' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_16_s' data-name='td_F016302_cc_16_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_23', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_23', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_23', 1, 'td_F016302_cc_16_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_23' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_17_s' data-name='td_F016302_cc_17_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_24', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_24', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_24', 1, 'td_F016302_cc_17_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_24' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_18_s' data-name='td_F016302_cc_18_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_25', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_25', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_25', 1, 'td_F016302_cc_18_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_25' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_19_s' data-name='td_F016302_cc_19_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_26', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_26', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_26', 1, 'td_F016302_cc_19_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_26' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_110_s' data-name='td_F016302_cc_110_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_27', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_27', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_27', 1, 'td_F016302_cc_110_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_27' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_111_s' data-name='td_F016302_cc_111_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_28', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_28', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_28', 1, 'td_F016302_cc_111_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_28' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_112_s' data-name='td_F016302_cc_112_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_29', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_29', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_29', 1, 'td_F016302_cc_112_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_29' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_113_s' data-name='td_F016302_cc_113_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_30', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_30', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_30', 1, 'td_F016302_cc_113_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_30' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_114_s' data-name='td_F016302_cc_114_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_31', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_31', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_31', 1, 'td_F016302_cc_114_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_31' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_115_s' data-name='td_F016302_cc_115_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_32', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_32', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_32', 1, 'td_F016302_cc_115_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_32' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_20_s' data-name='td_F016302_cc_20_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_33', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_33', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_33', 1, 'td_F016302_cc_20_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_33' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_21_s' data-name='td_F016302_cc_21_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_34', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_34', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_34', 1, 'td_F016302_cc_21_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_34' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_22_s' data-name='td_F016302_cc_22_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_35', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_35', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_35', 1, 'td_F016302_cc_22_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_35' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_23_s' data-name='td_F016302_cc_23_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_36', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_36', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_36', 1, 'td_F016302_cc_23_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_36' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_24_s' data-name='td_F016302_cc_24_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_37', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_37', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_37', 1, 'td_F016302_cc_24_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_37' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_25_s' data-name='td_F016302_cc_25_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_38', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_38', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_38', 1, 'td_F016302_cc_25_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_38' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_26_s' data-name='td_F016302_cc_26_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_39', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_39', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_39', 1, 'td_F016302_cc_26_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_39' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_27_s' data-name='td_F016302_cc_27_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_40', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_40', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_40', 1, 'td_F016302_cc_27_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_40' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_28_s' data-name='td_F016302_cc_28_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_41', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_41', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_41', 1, 'td_F016302_cc_28_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_41' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_29_s' data-name='td_F016302_cc_29_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_42', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_42', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_42', 1, 'td_F016302_cc_29_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_42' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_210_s' data-name='td_F016302_cc_210_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_43', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_43', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_43', 1, 'td_F016302_cc_210_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_43' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_211_s' data-name='td_F016302_cc_211_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_44', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_44', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_44', 1, 'td_F016302_cc_211_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_44' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_212_s' data-name='td_F016302_cc_212_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_45', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_45', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_45', 1, 'td_F016302_cc_212_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_45' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_213_s' data-name='td_F016302_cc_213_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_46', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_46', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_46', 1, 'td_F016302_cc_213_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_46' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_214_s' data-name='td_F016302_cc_214_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_47', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_47', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_47', 1, 'td_F016302_cc_214_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_47' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_215_s' data-name='td_F016302_cc_215_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_48', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_48', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_48', 1, 'td_F016302_cc_215_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_48' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_30_s' data-name='td_F016302_cc_30_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_49', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_49', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_49', 1, 'td_F016302_cc_30_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_49' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_31_s' data-name='td_F016302_cc_31_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_50', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_50', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_50', 1, 'td_F016302_cc_31_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_50' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_32_s' data-name='td_F016302_cc_32_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_51', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_51', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_51', 1, 'td_F016302_cc_32_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_51' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_33_s' data-name='td_F016302_cc_33_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_52', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_52', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_52', 1, 'td_F016302_cc_33_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_52' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_34_s' data-name='td_F016302_cc_34_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_53', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_53', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_53', 1, 'td_F016302_cc_34_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_53' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_35_s' data-name='td_F016302_cc_35_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_54', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_54', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_54', 1, 'td_F016302_cc_35_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_54' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_36_s' data-name='td_F016302_cc_36_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_55', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_55', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_55', 1, 'td_F016302_cc_36_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_55' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_37_s' data-name='td_F016302_cc_37_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_56', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_56', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_56', 1, 'td_F016302_cc_37_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_56' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_38_s' data-name='td_F016302_cc_38_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_57', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_57', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_57', 1, 'td_F016302_cc_38_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_57' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_39_s' data-name='td_F016302_cc_39_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_58', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_58', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_58', 1, 'td_F016302_cc_39_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_58' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_310_s' data-name='td_F016302_cc_310_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_59', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_59', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_59', 1, 'td_F016302_cc_310_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_59' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_311_s' data-name='td_F016302_cc_311_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_60', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_60', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_60', 1, 'td_F016302_cc_311_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_60' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_312_s' data-name='td_F016302_cc_312_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_61', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_61', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_61', 1, 'td_F016302_cc_312_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_61' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_313_s' data-name='td_F016302_cc_313_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_62', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_62', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_62', 1, 'td_F016302_cc_313_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_62' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_314_s' data-name='td_F016302_cc_314_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_63', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_63', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_63', 1, 'td_F016302_cc_314_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_63' data-value='p_open' alt='p_open'/></a></th><th style='padding-bottom:5px;padding-top:5px;' data-headers='td_F016302_cc_315_s' data-name='td_F016302_cc_315_s' colspan='1'><a href="javascript:uuuuu('F016302','td_F016302_64', 55)"><img src='/potal/sub/img/etc/btn_02.png'  alt='아래' style='margin-right:1px'/></a><a href="javascript:uuuuu('F016302','td_F016302_64', 66)"><img src='/potal/sub/img/etc/btn_01.png'  alt='위' style='margin-right:1px'/></a><a href="javascript:ppppp('F016302','td_F016302_64', 1, 'td_F016302_cc_315_s')"><img src='/potal/sub/img/etc/btn_04.png' id='m_td_F016302_64' data-value='p_open' alt='p_open'/></a></th></tr>
+				</tr>
+			</thead>
+			<!-- 표측 -->
+			<tbody>
+	<tr id='tr_F016302_1'>
+
+				<th class="tl " data-id ='tF016302_c1_0' item-id='T01' colspan='2' rowspan='1' data-title=''>전체&nbsp;1)</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>66.2</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>65.4</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>67.0</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>86.7</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>84.9</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>82.2</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>77.3</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>62.1</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>33.2</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>29.3</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>50.0</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>63.4</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>72.8</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>77.0</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>82.0</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>85.9</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>24.1</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>23.7</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>24.5</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>33.5</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>40.8</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>29.6</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>26.1</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>22.0</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>9.8</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>11.3</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>14.5</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>21.7</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>24.2</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>28.3</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>29.3</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>37.0</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>55.3</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>54.4</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>56.3</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>78.6</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>74.7</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>68.1</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>66.7</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>54.9</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>27.4</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>22.1</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>32.3</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>45.9</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>54.7</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>63.1</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>69.1</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>73.2</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>57.7</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>56.4</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>58.9</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>78.5</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>77.0</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>70.8</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>69.1</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>58.7</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>31.6</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>22.9</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>31.2</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>45.9</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>59.2</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>64.3</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>69.5</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>75.5</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_2'>
+
+				<th class="tl " data-id ='tF016302_c1_1' item-id='G01' colspan='1' rowspan='7' data-title=''>장르별&nbsp;(복수응답)</th><th class="tl " data-id ='tF016302_c2_10' item-id='G01T02' colspan='1' rowspan='1' data-title=''>음악·연주회</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>24.9</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>19.5</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>30.1</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>24.8</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>27.1</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>21.9</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>22.2</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>27.4</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>27.5</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>22.8</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>20.9</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>19.8</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>21.3</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>25.5</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>27.7</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>33.5</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>12.3</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>10.3</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>14.2</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>6.6</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>10.0</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>8.8</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>13.2</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>17.3</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>19.0</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>12.2</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>10.8</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>9.9</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>10.5</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>12.2</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>13.3</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>15.0</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>26.6</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>21.1</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>31.8</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>23.8</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>27.1</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>25.9</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>22.7</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>27.7</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>33.0</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>23.4</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>22.7</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>25.9</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>22.6</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>23.5</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>26.7</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>31.4</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>30.4</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>24.3</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>36.0</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>27.7</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>33.7</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>28.2</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>26.5</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>29.5</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>36.1</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>27.0</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>26.1</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>27.3</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>29.0</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>28.0</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>30.1</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>34.1</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_3'>
+
+				
+<th class="tl " data-id ='tF016302_c2_11' item-id='G01T03' colspan='1' rowspan='1' data-title=''>연극·마당극·뮤지컬</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>20.7</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>15.4</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>25.8</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>21.8</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>24.4</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>25.4</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>17.7</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>18.0</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>15.6</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>17.2</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>15.3</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>18.0</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>20.0</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>21.5</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>23.7</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>25.3</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>12.1</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>9.0</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>15.0</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>9.8</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>15.3</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>15.0</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>10.6</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>9.9</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>7.8</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>14.5</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>12.4</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>10.0</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>10.6</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>10.7</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>11.3</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>14.8</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>19.5</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>14.4</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>24.3</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>21.8</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>22.7</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>24.2</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>19.4</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>14.7</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>14.0</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>14.7</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>14.0</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>18.0</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>16.1</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>18.5</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>20.3</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>23.5</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>20.8</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>16.0</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>25.4</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>22.2</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>23.2</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>26.9</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>21.8</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>17.5</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>13.7</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>18.0</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>14.9</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>18.0</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>18.3</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>18.1</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>20.1</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>25.6</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_4'>
+
+				
+<th class="tl " data-id ='tF016302_c2_12' item-id='G01T04' colspan='1' rowspan='1' data-title=''>무용</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>1.6</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>1.1</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>2.0</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>3.1</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>1.3</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>1.7</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>1.4</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>1.4</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>1.2</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>1.2</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>1.5</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>1.3</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>1.5</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>1.9</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>1.7</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>1.9</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>1.6</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>1.2</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>1.8</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>1.3</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>1.8</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>1.1</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>1.6</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>1.3</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>2.2</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>1.2</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>1.4</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>1.7</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>1.1</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>2.0</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>1.2</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>1.7</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>2.3</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>1.6</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>2.9</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>3.1</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>2.4</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>2.7</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>1.5</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>2.5</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>1.8</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>2.0</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>1.7</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>2.0</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>1.5</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>2.6</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>2.3</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>2.7</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>2.4</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>1.8</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>3.0</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>2.5</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>2.7</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>2.2</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>2.3</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>2.6</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>2.3</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>3.7</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>1.7</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>2.6</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>1.9</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>2.3</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>2.3</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>2.7</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_5'>
+
+				
+<th class="tl " data-id ='tF016302_c2_13' item-id='G01T05' colspan='1' rowspan='1' data-title=''>영화</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>88.2</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>86.4</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>89.9</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>91.2</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>93.9</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>90.4</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>89.2</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>85.7</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>75.4</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>85.5</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>84.5</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>85.9</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>88.3</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>89.7</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>90.1</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>90.5</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>67.7</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>64.6</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>70.6</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>78.7</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>75.4</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>63.3</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>65.0</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>66.0</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>55.4</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>70.4</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>67.1</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>68.9</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>68.5</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>68.8</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>64.3</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>66.9</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>77.4</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>75.7</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>79.1</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>83.2</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>83.9</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>80.9</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>79.9</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>75.4</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>59.5</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>72.4</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>70.0</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>74.6</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>76.8</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>77.8</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>79.9</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>79.6</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>74.9</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>73.3</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>76.4</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>78.3</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>80.4</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>75.4</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>77.7</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>76.2</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>62.1</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>68.4</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>67.0</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>71.7</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>73.8</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>73.2</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>76.5</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>78.5</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_6'>
+
+				
+<th class="tl " data-id ='tF016302_c2_14' item-id='G01T06' colspan='1' rowspan='1' data-title=''>박물관</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>23.7</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>21.1</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>26.2</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>19.0</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>16.3</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>28.3</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>29.2</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>22.0</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>24.3</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>17.5</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>19.9</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>19.6</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>23.2</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>25.2</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>25.2</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>29.5</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>18.0</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>16.5</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>19.4</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>11.4</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>10.3</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>22.8</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>25.1</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>18.5</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>19.5</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>13.6</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>11.3</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>14.7</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>16.9</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>19.9</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>18.6</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>22.5</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>25.1</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>22.0</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>28.1</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>20.5</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>19.2</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>28.9</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>30.8</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>22.2</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>26.7</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>18.5</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>21.0</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>20.7</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>21.8</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>24.6</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>25.7</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>30.0</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>27.2</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>25.2</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>29.2</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>26.9</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>18.7</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>29.0</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>36.1</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>24.6</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>26.9</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>19.6</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>19.4</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>22.0</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>25.0</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>26.8</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>27.6</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>31.9</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_7'>
+
+				
+<th class="tl " data-id ='tF016302_c2_15' item-id='G01T07' colspan='1' rowspan='1' data-title=''>미술관</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>19.6</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>15.2</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>23.9</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>16.7</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>23.2</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>22.5</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>18.8</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>17.8</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>16.2</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>17.8</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>15.2</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>15.1</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>18.4</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>20.5</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>20.0</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>27.1</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>19.3</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>14.7</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>23.7</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>12.2</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>21.9</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>23.1</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>19.2</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>17.5</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>16.3</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>14.4</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>17.6</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>16.0</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>17.5</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>18.0</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>17.8</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>25.5</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>23.2</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>17.1</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>29.0</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>18.1</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>26.9</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>26.4</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>24.1</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>20.2</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>20.5</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>21.3</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>19.4</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>18.7</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>20.4</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>21.6</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>22.7</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>28.5</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>24.3</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>18.9</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>29.3</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>20.5</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>26.9</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>24.9</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>26.2</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>23.5</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>21.6</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>16.2</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>16.6</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>22.4</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>22.2</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>22.1</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>23.4</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>29.0</td>
+
+				</tr>
+				 	
+	<tr id='tr_F016302_8'>
+
+				
+<th class="tl " data-id ='tF016302_c2_16' item-id='G01T08' colspan='1' rowspan='1' data-title=''>스포츠</th>
+
+	<td id='td_F016302_1' data-id='td_F016302_1'item-id='C01001' item-num=1>23.5</td>
+<td id='td_F016302_2' data-id='td_F016302_2'item-id='C01002' item-num=2>33.2</td>
+<td id='td_F016302_3' data-id='td_F016302_3'item-id='C01003' item-num=3>14.3</td>
+<td id='td_F016302_4' data-id='td_F016302_4'item-id='C01004' item-num=4>23.1</td>
+<td id='td_F016302_5' data-id='td_F016302_5'item-id='C01005' item-num=5>26.5</td>
+<td id='td_F016302_6' data-id='td_F016302_6'item-id='C01006' item-num=6>25.8</td>
+<td id='td_F016302_7' data-id='td_F016302_7'item-id='C01007' item-num=7>24.7</td>
+<td id='td_F016302_8' data-id='td_F016302_8'item-id='C01008' item-num=8>20.6</td>
+<td id='td_F016302_9' data-id='td_F016302_9'item-id='C01009' item-num=9>18.0</td>
+<td id='td_F016302_10' data-id='td_F016302_10'item-id='C01010' item-num=10>19.3</td>
+<td id='td_F016302_11' data-id='td_F016302_11'item-id='C01011' item-num=11>17.9</td>
+<td id='td_F016302_12' data-id='td_F016302_12'item-id='C01012' item-num=12>22.6</td>
+<td id='td_F016302_13' data-id='td_F016302_13'item-id='C01013' item-num=13>22.4</td>
+<td id='td_F016302_14' data-id='td_F016302_14'item-id='C01014' item-num=14>25.9</td>
+<td id='td_F016302_15' data-id='td_F016302_15'item-id='C01015' item-num=15>24.8</td>
+<td id='td_F016302_16' data-id='td_F016302_16'item-id='C01016' item-num=16>27.1</td>
+<td id='td_F016302_17' data-id='td_F016302_17'item-id='C01001' item-num=17>21.0</td>
+<td id='td_F016302_18' data-id='td_F016302_18'item-id='C01002' item-num=18>33.5</td>
+<td id='td_F016302_19' data-id='td_F016302_19'item-id='C01003' item-num=19>9.2</td>
+<td id='td_F016302_20' data-id='td_F016302_20'item-id='C01004' item-num=20>16.6</td>
+<td id='td_F016302_21' data-id='td_F016302_21'item-id='C01005' item-num=21>17.3</td>
+<td id='td_F016302_22' data-id='td_F016302_22'item-id='C01006' item-num=22>18.9</td>
+<td id='td_F016302_23' data-id='td_F016302_23'item-id='C01007' item-num=23>20.7</td>
+<td id='td_F016302_24' data-id='td_F016302_24'item-id='C01008' item-num=24>27.2</td>
+<td id='td_F016302_25' data-id='td_F016302_25'item-id='C01009' item-num=25>28.2</td>
+<td id='td_F016302_26' data-id='td_F016302_26'item-id='C01010' item-num=26>20.5</td>
+<td id='td_F016302_27' data-id='td_F016302_27'item-id='C01011' item-num=27>24.6</td>
+<td id='td_F016302_28' data-id='td_F016302_28'item-id='C01012' item-num=28>20.5</td>
+<td id='td_F016302_29' data-id='td_F016302_29'item-id='C01013' item-num=29>23.6</td>
+<td id='td_F016302_30' data-id='td_F016302_30'item-id='C01014' item-num=30>18.6</td>
+<td id='td_F016302_31' data-id='td_F016302_31'item-id='C01015' item-num=31>23.8</td>
+<td id='td_F016302_32' data-id='td_F016302_32'item-id='C01016' item-num=32>19.0</td>
+<td id='td_F016302_33' data-id='td_F016302_33'item-id='C01001' item-num=33>27.3</td>
+<td id='td_F016302_34' data-id='td_F016302_34'item-id='C01002' item-num=34>37.3</td>
+<td id='td_F016302_35' data-id='td_F016302_35'item-id='C01003' item-num=35>17.9</td>
+<td id='td_F016302_36' data-id='td_F016302_36'item-id='C01004' item-num=36>31.6</td>
+<td id='td_F016302_37' data-id='td_F016302_37'item-id='C01005' item-num=37>30.4</td>
+<td id='td_F016302_38' data-id='td_F016302_38'item-id='C01006' item-num=38>25.7</td>
+<td id='td_F016302_39' data-id='td_F016302_39'item-id='C01007' item-num=39>25.8</td>
+<td id='td_F016302_40' data-id='td_F016302_40'item-id='C01008' item-num=40>26.4</td>
+<td id='td_F016302_41' data-id='td_F016302_41'item-id='C01009' item-num=41>25.8</td>
+<td id='td_F016302_42' data-id='td_F016302_42'item-id='C01010' item-num=42>26.5</td>
+<td id='td_F016302_43' data-id='td_F016302_43'item-id='C01011' item-num=43>23.9</td>
+<td id='td_F016302_44' data-id='td_F016302_44'item-id='C01012' item-num=44>26.5</td>
+<td id='td_F016302_45' data-id='td_F016302_45'item-id='C01013' item-num=45>25.8</td>
+<td id='td_F016302_46' data-id='td_F016302_46'item-id='C01014' item-num=46>25.7</td>
+<td id='td_F016302_47' data-id='td_F016302_47'item-id='C01015' item-num=47>28.1</td>
+<td id='td_F016302_48' data-id='td_F016302_48'item-id='C01016' item-num=48>29.5</td>
+<td id='td_F016302_49' data-id='td_F016302_49'item-id='C01001' item-num=49>28.5</td>
+<td id='td_F016302_50' data-id='td_F016302_50'item-id='C01002' item-num=50>38.3</td>
+<td id='td_F016302_51' data-id='td_F016302_51'item-id='C01003' item-num=51>19.3</td>
+<td id='td_F016302_52' data-id='td_F016302_52'item-id='C01004' item-num=52>37.0</td>
+<td id='td_F016302_53' data-id='td_F016302_53'item-id='C01005' item-num=53>36.9</td>
+<td id='td_F016302_54' data-id='td_F016302_54'item-id='C01006' item-num=54>29.3</td>
+<td id='td_F016302_55' data-id='td_F016302_55'item-id='C01007' item-num=55>27.7</td>
+<td id='td_F016302_56' data-id='td_F016302_56'item-id='C01008' item-num=56>24.3</td>
+<td id='td_F016302_57' data-id='td_F016302_57'item-id='C01009' item-num=57>20.1</td>
+<td id='td_F016302_58' data-id='td_F016302_58'item-id='C01010' item-num=58>23.9</td>
+<td id='td_F016302_59' data-id='td_F016302_59'item-id='C01011' item-num=59>23.9</td>
+<td id='td_F016302_60' data-id='td_F016302_60'item-id='C01012' item-num=60>25.6</td>
+<td id='td_F016302_61' data-id='td_F016302_61'item-id='C01013' item-num=61>27.6</td>
+<td id='td_F016302_62' data-id='td_F016302_62'item-id='C01014' item-num=62>29.0</td>
+<td id='td_F016302_63' data-id='td_F016302_63'item-id='C01015' item-num=63>29.8</td>
+<td id='td_F016302_64' data-id='td_F016302_64'item-id='C01016' item-num=64>30.3</td>
+
+				</tr>
+				 	
+			
+			</tbody>
+		</table>
+		<div id="sttsEtcInfos">
+			
+				<p class="mt_5 ft_style indent_box">
+					<span class="tit bold" id="srcTitle" style="">출처:</span>
+					<span class="dp-if">국가데이터처,「사회조사」</span>
+				</p>
+			
+			
+				<p class="mt_5 ft_style indent_box">
+					<span class="tit bold" id="srcTitle" style="">통계공표시기:</span>
+					<span class="dp-if">조사기준 년도 11월</span>
+				</p>
+			
+			
+				<p class="mt_5 ft_style indent_box">
+					<span class="tit bold" id="srcTitle" style="">주석:</span>
+					<span class="dp-if">1) 전체 관람률은 지난 1년 동안 공연, 전시, 스포츠를 한 번이라도 관람한 적이 있는 사람의 비율임</span>
+				</p>
+			
+			
+				<p class="mt_5 ft_style indent_box">
+					<span class="tit bold" id="srcTitle" style="display: block;">관련 KOSIS 통계보기</span>
+					
+						<div class="dp-if">
+							<a href="javascript:window.open('http://kosis.kr/statisticsList/statisticsListIndex.do?menuId=M_01_01&vwcd=MT_ZTITLE&parmTabId=M_01_01&outLink=Y&parentId=B.1;B_7.2;#B_7.2')">[사회조사]</a> 통계보기
+						</div>
+					
+				</p>
+			
+		</div>
+	</form>
+
+<!--(2025년기능개선)주석추가 / 통계표 주석 표기 및 모달창-->
+		<style>
+		.modal-overlay {
+			display: none;
+			position: fixed;
+			top: 0; left: 0; right: 0; bottom: 0;
+			background: center;
+			align-items: center;
+		}
+		
+		.modal{
+			position: absolute;
+			background: white;
+			padding: 20px 30px;
+			border-radius: 10px;
+			min-width: 135px;
+			max-width: 30vw;
+			box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+			animation: fadeIn 0.2s ease-in-out;
+			border-style: solid;
+			z-index: 1000;
+		}
+		
+		.closeModal{
+			position: absolute;
+			top: 8px;
+			right: 12px;
+			font-size: 16px;
+			background: none;
+			color: #888;
+			cursor: pointer;
+			transition: color 0.2s;
+			border: none;
+		}
+	</style>
+	
+	<div class="modal-overlay" id="modalOverlay">
+		<div class="modal" id="modal">
+			<button class="closeModal" id="closeModal">X</button>
+			<div id="modalSubject"><b style="font-size: 0.875rem;"></b></div>
+			<hr>
+			<div id="modalContent" style="font-size: 0.825rem;"></div>
+		</div>
+	</div>
+	
+	<script>
+		const headers = document.querySelectorAll('th.tooltip[data-title]');
+		const modalOverlay = document.getElementById('modalOverlay');
+		const modalSubject = document.querySelector('#modalSubject > b');
+		const modalContent = document.getElementById('modalContent');
+		const closeModal = document.getElementById('closeModal');
+		const modal = document.getElementById('modal');
+		
+		headers.forEach(th => {
+			th.addEventListener('click', () => {
+				const content = th.getAttribute('data-title');
+				let text = th.textContent.trim();
+				text = text.slice(0, -3);
+				modalContent.textContent = content;
+				modalSubject.textContent = text;
+				
+				const clickX = event.pageX;
+				const clickY = event.pageY;
+				
+				modal.style.left = clickX + 'px';
+				modal.style.top = clickY + 'px';
+				
+				modalOverlay.style.display = 'flex';
+			});
+		});
+		
+		closeModal.addEventListener('click', () => {
+			modalOverlay.style.display = 'none';
+		})
+		
+/* 		modalOverlay.addEventListener('click', (e) => {
+			modalOverlay.style.display = 'none';
+		}) */
+	</script>
+<!--(2025년기능개선)주석추가 / 통계표 주석 표기 및 모달창-->
+</div>
+</body>
+</html>
